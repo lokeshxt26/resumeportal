@@ -1,75 +1,56 @@
-# Resumify - Professional ATS Resume Builder Web Application
-> **రెస్యూమ్ బిల్డర్ వెబ్ అప్లికేషన్ (Modern ATS-Friendly Company Resume Builder)**
+# Resumify - Full-Stack ATS Resume Portal & PDF Vault
+> **ఫుల్-స్టాక్ రెస్యూమ్ బిల్డర్ & PDF వాల్ట్ వెబ్ అప్లికేషన్ (SQLite Database + Auth Gate + PDF Storage)**
 
-A feature-rich, company-grade Resume Builder web application built with **React 19, Vite, and Tailwind CSS**.
-
----
-
-## ✨ Features / ముఖ్య ఫీచర్లు
-
-1. **Company-Standard Templates (వివిధ డిజైన్లు)**:
-   - 🏢 **Corporate Executive**: FAANG & Fortune 500 ATS-Compliant standard single-column layout.
-   - 💻 **Modern Tech / Developer**: Engineering-focused design with tech badges, repo links & live demos.
-   - 🎨 **Creative 2-Column**: Stylish sidebar with profile photo, skills tags, and contact links.
-   - 🖋️ **Minimalist Elite**: Sophisticated typography with generous whitespace.
-   - 📄 **Compact 1-Pager**: High-density format designed to fit extensive experience onto 1 page.
-
-2. **Dedicated Social & Profile Links (Live & Clickable in PDF)**:
-   - 🔗 **LinkedIn**: Clickable profile link (opens LinkedIn profile directly in new tab).
-   - 🐙 **GitHub**: Clickable repositories link (opens GitHub profile directly in new tab).
-   - 📷 **Instagram**: Clickable social link (opens Instagram profile in new tab).
-   - 🌐 **Portfolio / Website**: Clickable portfolio link.
-
-3. **Profile Picture Upload (ఫోటో అప్‌లోడ్)**:
-   - Upload any photo with instant preview.
-   - Toggle visibility on/off anytime.
-   - Sample avatar presets available.
-
-4. **All Modern Resume Sections**:
-   - **Personal Information**: Full Name, Job Title, Email, Phone, Location, Website, Social Links.
-   - **Professional Summary**: Bio with 1-click AI / Industry sample role suggestions.
-   - **Work Experience**: Company, Role, Location, Date range, Currently Working checkbox, Bullet points with sample action verbs.
-   - **Education**: Degree, Field of study, School, Graduation year, CGPA/Grade.
-   - **Skills**: Categorized skill groups with tag chips and 1-click popular skill adders.
-   - **Featured Projects**: Tech stack, live demo URL, GitHub repo URL, and highlights.
-   - **Certifications & Licences**: Credential verification links.
-   - **Languages**: Multi-language proficiency ratings.
-   - **Custom Sections**: Achievements, Honors, Awards, Volunteer work.
-
-5. **Theme Customization**:
-   - 8 Curated Color Palettes (Navy, Indigo, Emerald, Slate, Ruby, Purple, Teal, Jet Black) + Custom Hex Color Picker.
-   - Font Switcher: Inter (Modern Sans), Poppins (Bold Tech), Merriweather (Executive Serif), JetBrains Mono (Tech).
-   - Font Size scaling.
-
-6. **Download PDF & Backup**:
-   - 📄 **Download PDF**: Standard A4 print engine preserving 100% active vector links and colors!
-   - 💾 **JSON Backup**: Export and Import resume data anytime.
-   - 🔄 **Auto-save**: Automatic saving to browser `localStorage`.
+A complete full-stack Resume Builder & Portfolio Portal built with **React 19, Vite, Tailwind CSS, Express.js, and SQLite (`sql.js`)**.
 
 ---
 
-## 🚀 How to Run the Project (ఎలా రన్ చేయాలి)
+## ✨ Key Features / ముఖ్య ఫీచర్లు
+
+1. **Mandatory Login Gate (లాగిన్ అయితేనే రెస్యూమ్ ఎడిట్ చేసే సదుపాయం)**:
+   - Users must sign in or create an account before accessing the Resume Studio, Dashboard, or PDF Vault.
+   - Passwords are securely hashed (`bcryptjs`) and stored in the SQLite database (`server/resumify.db`) with JWT authentication.
+   - Includes a 1-click **Quick Demo Account Login** for instant testing.
+
+2. **Persistent SQLite Database (`server/resumify.db`)**:
+   - **Users Table**: Stores registered user credentials, names, emails, and avatars.
+   - **Resumes Table**: Auto-saves every resume edit, template selection, theme color, font, and title in real time per user account.
+   - **Stored PDFs Vault (`saved_pdfs` Table)**: Stores generated PDF binaries directly in SQLite so users can preview, re-download, or delete their past resume PDFs anytime.
+
+3. **Direct Device PDF Download + Auto-Archive**:
+   - Clicking **Download PDF** generates an A4 PDF directly to your device (`html2pdf.js`) **AND** uploads a copy to your personal **PDF Vault** in the database.
+
+4. **7 Impressive Company-Standard Templates**:
+   - 🌈 **Luxe Gradient Pro**: Gradient banner header with geometric shapes and modern cards.
+   - 🌌 **Executive Midnight**: High-contrast dark slate header with gold/sapphire accents.
+   - 🏢 **Corporate Executive**: FAANG & Fortune 500 ATS-compliant standard layout.
+   - 💻 **Modern Tech / Developer**: Engineering design with skill badges and clickable repo/demo links.
+   - 🎨 **Creative 2-Column**: Two-column split layout with profile photo sidebar.
+   - 🖋️ **Minimalist Elite**: Clean editorial typography with generous whitespace.
+   - 📄 **Compact 1-Pager**: High-density 1-page layout.
+
+5. **Clickable Links & Profile Photo Upload**:
+   - Live clickable **LinkedIn, GitHub, Instagram, Portfolio, and Project Demo** links.
+   - Profile picture upload with visibility toggle.
+
+---
+
+## 🚀 How to Run the Full-Stack App
 
 ### 1. Install Dependencies
 ```bash
 npm install
 ```
 
-### 2. Start Development Server
+### 2. Run Frontend + Backend Server Together
 ```bash
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
+- **Frontend**: `http://localhost:5173`
+- **Backend API + SQLite DB**: `http://localhost:5050`
 
-### 3. Build for Production
+### 3. Production Build & Start
 ```bash
 npm run build
+npm run start
 ```
-
----
-
-## 📄 PDF Download Tip
-When clicking **Download PDF**:
-1. In the browser print dialog, set **Destination** to `Save as PDF`.
-2. Under **More settings**, ensure **Background graphics** is checked.
-3. Click **Save**. All LinkedIn, GitHub, Instagram, and project links will remain completely clickable in your downloaded PDF!

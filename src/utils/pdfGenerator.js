@@ -1,10 +1,30 @@
 import html2pdf from "html2pdf.js";
 
 /**
- * Generates and downloads a direct .pdf file to the user's device.
+ * Converts a Blob into a Base64 string (without data URL prefix).
+ */
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = reader.result || "";
+      const base64 = typeof result === "string" && result.includes(",")
+        ? result.split(",")[1]
+        : result;
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Generates a PDF from DOM element, downloads it directly to the user's device,
+ * AND returns { fileName, pdfBase64, fileSize } so it can be persisted to the SQLite database!
+ *
  * @param {string} elementId - ID of DOM element to render as PDF
  * @param {string} fileName - Target output file name (e.g., "Karthik_Verma_Resume.pdf")
- * @returns {Promise<void>}
+ * @returns {Promise<{ fileName: string, pdfBase64: string, fileSize: number }>}
  */
 export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
   const element = document.getElementById(elementId);
@@ -12,7 +32,6 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
     throw new Error(`Element with id #${elementId} not found.`);
   }
 
-  // Ensure clean filename with .pdf extension
   const safeFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
 
   const opt = {
@@ -25,7 +44,7 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
       letterRendering: true,
       logging: false,
       scrollY: 0,
-      windowWidth: 794 // 210mm in standard 96dpi pixels
+      windowWidth: 794
     },
     jsPDF: {
       unit: "mm",
@@ -35,5 +54,24 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
     pagebreak: { mode: ["avoid-all", "css", "legacy"] }
   };
 
-  return html2pdf().set(opt).from(element).save();
+  // Generate PDF Blob so we can both download immediately and upload to DB
+  const pdfBlob = await html2pdf().set(opt).from(element).outputPdf("blob");
+
+  // Trigger direct browser download to device
+  const blobUrl = URL.createObjectURL(pdfBlob);
+  const anchor = document.createElement("a");
+  anchor.href = blobUrl;
+  anchor.download = safeFileName;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+
+  const pdfBase64 = await blobToBase64(pdfBlob);
+
+  return {
+    fileName: safeFileName,
+    pdfBase64,
+    fileSize: pdfBlob.size
+  };
 }
