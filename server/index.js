@@ -527,6 +527,11 @@ app.delete("/api/pdfs/:id", authenticateToken, async (req, res) => {
   }
 });
 
+// Explicit 404 JSON handler for unknown /api routes
+app.use("/api", (req, res) => {
+  res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+});
+
 // Serve production frontend build if available
 const distDir = path.join(__dirname, "..", "dist");
 if (fs.existsSync(distDir)) {
@@ -540,8 +545,12 @@ if (fs.existsSync(distDir)) {
 // Start server after initializing SQLite DB
 getDb()
   .then(() => {
-    app.listen(PORT, () => {
-      console.log(`✅ Resumify Backend + SQLite Database running on http://localhost:${PORT}`);
+    const server = app.listen(PORT, "0.0.0.0", () => {
+      console.log(`✅ Resumify Backend + SQLite Database running on http://127.0.0.1:${PORT}`);
+    });
+    server.on("error", (err) => {
+      console.error("❌ Express server error:", err);
+      process.exit(1);
     });
   })
   .catch((err) => {
