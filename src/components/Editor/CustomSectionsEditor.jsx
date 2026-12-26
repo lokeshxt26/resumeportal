@@ -1,12 +1,12 @@
-import React, { useState } from "react";
-import { Plus, Trash2, Layers, Sparkles } from "lucide-react";
+import React from "react";
+import { Plus, Trash2, Layers } from "lucide-react";
 
 export default function CustomSectionsEditor({ customSections = [], onChange }) {
-  const addSection = (defaultTitle = "Achievements & Honors") => {
+  const addSection = () => {
     const newSection = {
       id: "custom-" + Date.now(),
-      title: defaultTitle,
-      items: ["Winner of Hackathon 2024", "Published technical research paper in IEEE journal"]
+      title: "",
+      items: []
     };
     onChange([...customSections, newSection]);
   };
@@ -22,7 +22,7 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
   };
 
   const updateItems = (id, rawText) => {
-    const lines = rawText.split("\n").filter((line) => line.trim().length > 0);
+    const lines = rawText.split("\n");
     onChange(
       customSections.map((s) => (s.id === id ? { ...s, items: lines } : s))
     );
@@ -30,14 +30,14 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          Add custom sections like Achievements, Awards, Volunteer Work, or Publications.
+          Add custom sections such as Awards, Publications, or Volunteer Work.
         </p>
         <button
           type="button"
-          onClick={() => addSection()}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+          onClick={addSection}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
         >
           <Plus className="w-4 h-4" />
           Add Section
@@ -45,28 +45,28 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
       </div>
 
       {customSections.length === 0 ? (
-        <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
+        <div className="text-center py-6 border border-dashed border-slate-300 rounded-xl bg-slate-50">
           <Layers className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
           <p className="text-xs text-slate-500">No custom sections added</p>
           <button
             type="button"
-            onClick={() => addSection("Achievements & Awards")}
-            className="mt-2 text-xs font-bold text-indigo-600 hover:underline"
+            onClick={addSection}
+            className="mt-2 text-xs font-semibold text-blue-600 hover:underline"
           >
-            + Add Achievements Section
+            + Add Custom Section
           </button>
         </div>
       ) : (
         <div className="space-y-4">
           {customSections.map((sec) => (
-            <div key={sec.id} className="border border-slate-200 rounded-xl p-4 bg-white shadow-2xs space-y-3">
+            <div key={sec.id} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <input
                   type="text"
                   value={sec.title || ""}
                   onChange={(e) => updateSectionTitle(sec.id, e.target.value)}
-                  placeholder="Section Title (e.g. Achievements & Honors)"
-                  className="font-bold text-sm text-slate-900 border-b border-transparent hover:border-slate-300 focus:border-indigo-500 outline-hidden py-0.5 px-1 bg-transparent flex-1"
+                  placeholder="Section Title (e.g. Honors & Awards)"
+                  className="font-semibold text-base sm:text-sm text-slate-900 border-b border-slate-200 focus:border-blue-600 outline-hidden py-1 px-1 bg-transparent flex-1"
                 />
                 <button
                   type="button"
@@ -79,14 +79,14 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Bullet Points (One per line)
+                  Items (One per line)
                 </label>
                 <textarea
                   rows={4}
                   value={sec.items ? sec.items.join("\n") : ""}
                   onChange={(e) => updateItems(sec.id, e.target.value)}
-                  placeholder="Enter each achievement or item on a new line..."
-                  className="w-full p-2.5 text-xs sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  placeholder="Enter each item on a new line..."
+                  className="w-full p-2.5 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
                 />
               </div>
             </div>

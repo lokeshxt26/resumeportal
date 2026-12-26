@@ -7,8 +7,7 @@ import DashboardView from "./components/DashboardView";
 import PDFVaultView from "./components/PDFVaultView";
 import { api, getToken, setToken } from "./utils/api";
 import { downloadDirectPDF } from "./utils/pdfGenerator";
-import { emptyResumeData } from "./data/initialData";
-import confetti from "canvas-confetti";
+import { createBlankResumeData } from "./data/initialData";
 import { Edit3, Eye, Info, CheckCircle2, Loader2, FileText } from "lucide-react";
 
 export default function App() {
@@ -24,11 +23,11 @@ export default function App() {
   const [pdfsList, setPdfsList] = useState([]);
   const [activeResumeId, setActiveResumeId] = useState(null);
 
-  // Active Editor State
-  const [resumeData, setResumeData] = useState(emptyResumeData);
-  const [activeTitle, setActiveTitle] = useState("Executive Resume");
+  // Active Editor State (always starts blank)
+  const [resumeData, setResumeData] = useState(() => createBlankResumeData());
+  const [activeTitle, setActiveTitle] = useState("Untitled Resume");
   const [selectedTemplateId, setSelectedTemplateId] = useState("corporate");
-  const [themeColor, setThemeColor] = useState("#1b365d");
+  const [themeColor, setThemeColor] = useState("#2563eb");
   const [fontFamily, setFontFamily] = useState("'Inter', sans-serif");
   const [fontSize, setFontSize] = useState(13);
 
@@ -37,9 +36,26 @@ export default function App() {
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [mobileView, setMobileView] = useState("editor");
   const [showPrintHint, setShowPrintHint] = useState(false);
-  const [vaultToast, setVaultToast] = useState("");
+  const [toastMsg, setToastMsg] = useState("");
 
   const skipNextSyncRef = useRef(true);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(""), 4000);
+  };
+
+  const applyResumeToStudio = (resume) => {
+    if (!resume) return;
+    skipNextSyncRef.current = true;
+    setActiveResumeId(resume.id);
+    setActiveTitle(resume.title || "Untitled Resume");
+    setResumeData(resume.data || createBlankResumeData());
+    setSelectedTemplateId(resume.templateId || "corporate");
+    setThemeColor(resume.themeColor || "#2563eb");
+    setFontFamily(resume.fontFamily || "'Inter', sans-serif");
+    setFontSize(resume.fontSize || 13);
+  };
 
   const loadAccountData = async () => {
     const [resumesRes, pdfsRes, healthRes] = await Promise.all([
@@ -57,18 +73,6 @@ export default function App() {
     if (loadedResumes.length > 0) {
       applyResumeToStudio(loadedResumes[0]);
     }
-  };
-
-  const applyResumeToStudio = (resume) => {
-    if (!resume) return;
-    skipNextSyncRef.current = true;
-    setActiveResumeId(resume.id);
-    setActiveTitle(resume.title || "Untitled Resume");
-    setResumeData(resume.data || emptyResumeData);
-    setSelectedTemplateId(resume.templateId || "corporate");
-    setThemeColor(resume.themeColor || "#1b365d");
-    setFontFamily(resume.fontFamily || "'Inter', sans-serif");
-    setFontSize(resume.fontSize || 13);
   };
 
   useEffect(() => {
@@ -111,9 +115,32 @@ export default function App() {
     setResumesList([]);
     setPdfsList([]);
     setActiveResumeId(null);
+    setResumeData(createBlankResumeData());
   };
 
-  // Auto-save active resume changes to DB (debounced 500ms)
+  const persistActiveResume = async () => {
+    if (!currentUser || !activeResumeId) return;
+    setSyncStatus("saving");
+    try {
+      const res = await api.updateResume(activeResumeId, {
+        title: activeTitle,
+        templateId: selectedTemplateId,
+        themeColor,
+        fontFamily,
+        fontSize,
+        data: resumeData
+      });
+      setResumesList((prev) =>
+        prev.map((item) => (item.id === activeResumeId ? res.resume : item))
+      );
+      setSyncStatus("saved");
+    } catch (err) {
+      console.error("Failed to sync resume:", err);
+      setSyncStatus("error");
+    }
+  };
+
+  // Auto-save active resume changes to backend DB (debounced 500ms)
   useEffect(() => {
     if (!currentUser || !activeResumeId) return;
 
@@ -123,29 +150,17 @@ export default function App() {
     }
 
     setSyncStatus("saving");
-    const timer = setTimeout(async () => {
-      try {
-        const res = await api.updateResume(activeResumeId, {
-          title: activeTitle,
-          templateId: selectedTemplateId,
-          themeColor,
-          fontFamily,
-          fontSize,
-          data: resumeData
-        });
-
-        setResumesList((prev) =>
-          prev.map((item) => (item.id === activeResumeId ? res.resume : item))
-        );
-        setSyncStatus("saved");
-      } catch (err) {
-        console.error("Failed to sync resume to DB:", err);
-        setSyncStatus("error");
-      }
+    const timer = setTimeout(() => {
+      persistActiveResume();
     }, 500);
 
     return () => clearTimeout(timer);
   }, [resumeData, activeTitle, selectedTemplateId, themeColor, fontFamily, fontSize, activeResumeId, currentUser]);
+
+  const handleManualSave = async () => {
+    await persistActiveResume();
+    showToast("Resume saved to your account.");
+  };
 
   const handleOpenResume = (id) => {
     const target = resumesList.find((r) => r.id === id);
@@ -155,8 +170,8 @@ export default function App() {
     }
   };
 
-  const handleCreateResume = async (title, useSample) => {
-    const res = await api.createResume({ title, useSample });
+  const handleCreateResume = async (title) => {
+    const res = await api.createResume({ title });
     const created = res.resume;
     setResumesList((prev) => [created, ...prev]);
     applyResumeToStudio(created);
@@ -186,9 +201,10 @@ export default function App() {
   const handleDirectDownload = async () => {
     setIsGeneratingPDF(true);
     const candidateName = resumeData?.personalInfo?.fullName || activeTitle || "Resume";
-    const fileName = `${candidateName.replace(/\s+/g, "_")}_Resume.pdf`;
+    const fileName = `${candidateName.trim().replace(/\s+/g, "_")}_Resume.pdf`;
 
     try {
+      await persistActiveResume();
       const { pdfBase64 } = await downloadDirectPDF("resume-printable-area", fileName);
 
       const savedRes = await api.savePdf({
@@ -201,15 +217,8 @@ export default function App() {
 
       if (savedRes?.pdf) {
         setPdfsList((prev) => [savedRes.pdf, ...prev]);
-        setVaultToast(`"${fileName}" downloaded & archived in PDF Vault.`);
-        setTimeout(() => setVaultToast(""), 4500);
+        showToast(`"${fileName}" downloaded and saved to your account.`);
       }
-
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
     } catch (err) {
       console.error("Direct PDF generation/storage failed:", err);
       window.print();
@@ -223,18 +232,18 @@ export default function App() {
     setTimeout(() => {
       window.print();
       setShowPrintHint(false);
-    }, 400);
+    }, 300);
   };
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-[#132238] text-[#FAF9F6] flex flex-col items-center justify-center gap-4">
-        <div className="w-12 h-12 rounded-xl bg-[#1B365D] border border-[#B5943C]/60 flex items-center justify-center shadow-lg">
-          <FileText className="w-6 h-6 text-[#F5EEDB]" />
+      <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col items-center justify-center gap-3">
+        <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white">
+          <FileText className="w-5 h-5" />
         </div>
-        <div className="flex items-center gap-2 text-sm font-medium text-stone-300">
-          <Loader2 className="w-4 h-4 animate-spin text-[#B5943C]" />
-          <span className="font-editorial tracking-wide">Opening Resumify Atelier...</span>
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+          <span>Loading your account...</span>
         </div>
       </div>
     );
@@ -245,7 +254,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5F0] text-stone-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
       <Navbar
         activeView={activeView}
         setActiveView={setActiveView}
@@ -255,7 +264,6 @@ export default function App() {
         setThemeColor={setThemeColor}
         fontFamily={fontFamily}
         setFontFamily={setFontFamily}
-        resumeData={resumeData}
         setResumeData={setResumeData}
         activeResumeTitle={activeTitle}
         setActiveResumeTitle={setActiveTitle}
@@ -263,6 +271,7 @@ export default function App() {
         pdfsCount={pdfsList.length}
         currentUser={currentUser}
         onLogout={handleLogout}
+        onManualSave={handleManualSave}
         onDirectDownload={handleDirectDownload}
         isGeneratingPDF={isGeneratingPDF}
         syncStatus={syncStatus}
@@ -271,14 +280,15 @@ export default function App() {
 
       {activeView === "studio" && (
         <>
-          <div className="no-print lg:hidden flex border-b border-stone-200 bg-[#FAF9F6] p-2 justify-center gap-2">
+          {/* Mobile Edit / Preview Switcher */}
+          <div className="no-print lg:hidden flex border-b border-slate-200 bg-white px-3 py-2 justify-center gap-2">
             <button
               type="button"
               onClick={() => setMobileView("editor")}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
                 mobileView === "editor"
-                  ? "bg-[#1B365D] text-white shadow-xs"
-                  : "bg-stone-200/70 text-stone-700"
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-100 text-slate-700"
               }`}
             >
               <Edit3 className="w-4 h-4" />
@@ -290,8 +300,8 @@ export default function App() {
               onClick={() => setMobileView("preview")}
               className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
                 mobileView === "preview"
-                  ? "bg-[#1B365D] text-white shadow-xs"
-                  : "bg-stone-200/70 text-stone-700"
+                  ? "bg-blue-600 text-white"
+                  : "bg-slate-100 text-slate-700"
               }`}
             >
               <Eye className="w-4 h-4" />
@@ -299,9 +309,9 @@ export default function App() {
             </button>
           </div>
 
-          <main className="flex-1 max-w-[1750px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-5 overflow-hidden">
+          <main className="flex-1 max-w-[1680px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 lg:gap-5">
             <section
-              className={`no-print flex-1 lg:w-[48%] xl:w-[45%] h-full ${
+              className={`no-print flex-1 lg:w-[48%] xl:w-[46%] ${
                 mobileView === "preview" ? "hidden lg:block" : "block"
               }`}
             >
@@ -312,7 +322,7 @@ export default function App() {
             </section>
 
             <section
-              className={`flex-1 lg:w-[52%] xl:w-[55%] h-full ${
+              className={`flex-1 lg:w-[52%] xl:w-[54%] ${
                 mobileView === "editor" ? "hidden lg:block" : "block"
               }`}
             >
@@ -357,25 +367,19 @@ export default function App() {
         </main>
       )}
 
-      {vaultToast && (
-        <div className="no-print fixed bottom-6 right-6 max-w-sm bg-[#132238] text-[#FAF9F6] p-4 rounded-xl shadow-2xl border border-[#B5943C]/60 flex items-start gap-3 z-50">
-          <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <p className="font-bold text-white">Downloaded & Archived</p>
-            <p className="text-stone-300 mt-0.5">{vaultToast}</p>
-          </div>
+      {toastMsg && (
+        <div className="no-print fixed bottom-4 right-4 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 z-50">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <p className="text-xs font-medium">{toastMsg}</p>
         </div>
       )}
 
       {showPrintHint && (
-        <div className="no-print fixed bottom-6 left-6 max-w-sm bg-[#132238] text-white p-4 rounded-xl shadow-2xl border border-stone-700 flex items-start gap-3 z-50">
-          <Info className="w-5 h-5 text-[#B5943C] shrink-0 mt-0.5" />
-          <div className="text-xs">
-            <p className="font-bold text-white">Opening Print Dialog...</p>
-            <p className="text-stone-300 mt-1">
-              Enable <b>"Background graphics"</b> to preserve accent styling.
-            </p>
-          </div>
+        <div className="no-print fixed bottom-4 left-4 max-w-sm bg-slate-900 text-white p-3.5 rounded-xl shadow-lg border border-slate-700 flex items-start gap-2.5 z-50">
+          <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+          <p className="text-xs text-slate-200">
+            Enable <b>Background graphics</b> in print settings to preserve template colors.
+          </p>
         </div>
       )}
     </div>

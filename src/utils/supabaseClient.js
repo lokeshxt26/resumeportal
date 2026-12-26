@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { initialResumeData, emptyResumeData } from "../data/initialData";
+import { createBlankResumeData } from "../data/initialData";
 
 const SUPABASE_CONFIG_KEY = "resumify_supabase_config";
 
@@ -57,17 +57,15 @@ export function isSupabaseConfigured() {
   return !!getSupabaseConfig();
 }
 
-function makeStarterResumePayload(userId, name, email, useSample = true) {
-  const baseData = JSON.parse(JSON.stringify(useSample ? initialResumeData : emptyResumeData));
-  if (name) baseData.personalInfo.fullName = name;
-  if (email) baseData.personalInfo.email = email;
+function makeStarterResumePayload(userId) {
+  const baseData = createBlankResumeData();
 
   return {
     id: "resume-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
     user_id: userId,
-    title: `${name ? name.split(" ")[0] + "'s" : "My"} Executive Resume`,
+    title: "Untitled Resume",
     template_id: "corporate",
-    theme_color: "#1b365d",
+    theme_color: "#2563eb",
     font_family: "'Inter', sans-serif",
     font_size: 13,
     data_json: baseData,

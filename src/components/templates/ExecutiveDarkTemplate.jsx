@@ -58,7 +58,7 @@ export default function ExecutiveDarkTemplate({ data, themeColor, fontFamily, fo
               {personalInfo.fullName || "Your Full Name"}
             </h1>
             <p className="text-base sm:text-lg font-medium text-slate-300 mt-1">
-              {personalInfo.jobTitle || "Executive / Lead Engineer"}
+              {personalInfo.jobTitle || "Your Professional Title"}
             </p>
 
             {/* Social & Contact Bar */}

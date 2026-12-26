@@ -2,10 +2,10 @@ import React, { useRef, useState } from "react";
 import {
   FileText, Download, Upload, Trash2, Type, ChevronDown, Check,
   LayoutTemplate, FolderOpen, Edit2, Loader2, LogOut, FileCheck2,
-  Database, PenTool, CheckCircle2, Smartphone
+  Database, PenTool, CheckCircle2, Save, Menu, X, Smartphone
 } from "lucide-react";
 import { RESUME_TEMPLATES, COLOR_THEMES, FONT_OPTIONS } from "./templates";
-import { initialResumeData, emptyResumeData } from "../data/initialData";
+import { createBlankResumeData } from "../data/initialData";
 
 export default function Navbar({
   activeView,
@@ -16,7 +16,6 @@ export default function Navbar({
   setThemeColor,
   fontFamily,
   setFontFamily,
-  resumeData,
   setResumeData,
   activeResumeTitle,
   setActiveResumeTitle,
@@ -24,6 +23,7 @@ export default function Navbar({
   pdfsCount = 0,
   currentUser,
   onLogout,
+  onManualSave,
   onDirectDownload,
   isGeneratingPDF,
   syncStatus,
@@ -32,31 +32,16 @@ export default function Navbar({
   const [showColorPicker, setShowColorPicker] = useState(false);
   const [showTemplateMenu, setShowTemplateMenu] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const fileInputRef = useRef(null);
 
   const selectedTemplate = RESUME_TEMPLATES.find((t) => t.id === selectedTemplateId) || RESUME_TEMPLATES[0];
 
-  const handleLoadSample = () => {
-    if (window.confirm("Load sample executive resume data? This will overwrite your current inputs.")) {
-      setResumeData(JSON.parse(JSON.stringify(initialResumeData)));
-    }
-  };
-
   const handleClear = () => {
     if (window.confirm("Clear all fields in this resume?")) {
-      setResumeData(JSON.parse(JSON.stringify(emptyResumeData)));
+      setResumeData(createBlankResumeData());
     }
-  };
-
-  const handleExportJSON = () => {
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(resumeData, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `${resumeData?.personalInfo?.fullName || "resume"}_data.json`);
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
   };
 
   const handleImportJSON = (e) => {
@@ -69,7 +54,7 @@ export default function Navbar({
         if (parsed.personalInfo) {
           setResumeData(parsed);
         } else {
-          alert("Invalid resume JSON structure.");
+          alert("Invalid resume JSON file.");
         }
       } catch {
         alert("Failed to parse JSON file.");
@@ -80,65 +65,36 @@ export default function Navbar({
   };
 
   return (
-    <header className="no-print bg-[#132238] text-[#FAF9F6] border-b border-[#264B7F]/40 sticky top-0 z-40 shadow-sm">
-      <div className="max-w-[1750px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Classic Wordmark & Navigation */}
-        <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#1B365D] border border-[#B5943C]/60 flex items-center justify-center text-[#F5EEDB] shrink-0">
+    <header className="no-print bg-white border-b border-slate-200 sticky top-0 z-40">
+      <div className="max-w-[1680px] mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
+        {/* Left: Brand & Desktop Navigation */}
+        <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+          <button
+            type="button"
+            onClick={() => setActiveView("studio")}
+            className="flex items-center gap-2 shrink-0"
+          >
+            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white">
               <FileText className="w-4 h-4" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-editorial font-bold text-lg tracking-tight text-white">
-                  Resumify
-                </span>
-                <span className="text-[9px] uppercase font-semibold tracking-[0.16em] px-2 py-0.5 rounded bg-[#B5943C]/20 text-[#F5EEDB] border border-[#B5943C]/40">
-                  Atelier
-                </span>
-              </div>
+            <span className="font-heading font-bold text-base text-slate-900 tracking-tight">
+              ResumePortal
+            </span>
+          </button>
 
-              {activeView === "studio" && (
-                <div className="flex items-center gap-1 mt-0.5">
-                  {isEditingTitle ? (
-                    <input
-                      type="text"
-                      value={activeResumeTitle}
-                      onChange={(e) => setActiveResumeTitle(e.target.value)}
-                      onBlur={() => setIsEditingTitle(false)}
-                      onKeyDown={(e) => { if (e.key === "Enter") setIsEditingTitle(false); }}
-                      autoFocus
-                      className="text-xs font-medium text-[#F5EEDB] border-b border-[#B5943C] outline-hidden bg-transparent py-0 px-1"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingTitle(true)}
-                      className="text-[11px] font-medium text-stone-300 hover:text-white flex items-center gap-1 truncate max-w-[180px] group"
-                      title="Click to rename resume"
-                    >
-                      <span className="truncate">{activeResumeTitle || "Untitled Resume"}</span>
-                      <Edit2 className="w-2.5 h-2.5 text-stone-400 group-hover:text-[#F5EEDB] shrink-0" />
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Classic Navigation Tabs */}
-          <nav className="flex items-center bg-[#0D1829] p-1 rounded-lg border border-white/10 gap-1">
+          {/* Desktop View Tabs */}
+          <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-lg gap-1">
             <button
               type="button"
               onClick={() => setActiveView("studio")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
                 activeView === "studio"
-                  ? "bg-[#1B365D] text-white border border-[#B5943C]/50 shadow-xs"
-                  : "text-stone-400 hover:text-white hover:bg-white/5"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <PenTool className="w-3.5 h-3.5" />
-              <span>Studio</span>
+              <span>Builder</span>
             </button>
 
             <button
@@ -146,13 +102,13 @@ export default function Navbar({
               onClick={() => setActiveView("dashboard")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
                 activeView === "dashboard"
-                  ? "bg-[#1B365D] text-white border border-[#B5943C]/50 shadow-xs"
-                  : "text-stone-400 hover:text-white hover:bg-white/5"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              <span>Portfolio</span>
-              <span className="px-1.5 py-0.2 rounded bg-white/10 text-[10px]">
+              <span>My Resumes</span>
+              <span className="px-1.5 rounded bg-slate-200 text-slate-700 text-[10px]">
                 {resumesCount}
               </span>
             </button>
@@ -162,44 +118,71 @@ export default function Navbar({
               onClick={() => setActiveView("pdfs")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
                 activeView === "pdfs"
-                  ? "bg-[#1B365D] text-white border border-[#B5943C]/50 shadow-xs"
-                  : "text-stone-400 hover:text-white hover:bg-white/5"
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
               <FileCheck2 className="w-3.5 h-3.5" />
-              <span>PDF Vault</span>
-              <span className="px-1.5 py-0.2 rounded bg-[#B5943C]/25 text-[#F5EEDB] text-[10px]">
+              <span>Saved PDFs</span>
+              <span className="px-1.5 rounded bg-blue-100 text-blue-700 text-[10px]">
                 {pdfsCount}
               </span>
             </button>
           </nav>
+
+          {/* Active Resume Title (Desktop) */}
+          {activeView === "studio" && (
+            <div className="hidden xl:flex items-center pl-3 border-l border-slate-200 min-w-0">
+              {isEditingTitle ? (
+                <input
+                  type="text"
+                  value={activeResumeTitle}
+                  onChange={(e) => setActiveResumeTitle(e.target.value)}
+                  onBlur={() => setIsEditingTitle(false)}
+                  onKeyDown={(e) => { if (e.key === "Enter") setIsEditingTitle(false); }}
+                  autoFocus
+                  className="text-xs font-semibold text-blue-700 border-b border-blue-600 outline-hidden bg-transparent py-0.5 px-1"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingTitle(true)}
+                  className="text-xs font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1.5 truncate max-w-[180px]"
+                  title="Click to rename resume"
+                >
+                  <span className="truncate">{activeResumeTitle || "Untitled Resume"}</span>
+                  <Edit2 className="w-3 h-3 text-slate-400 shrink-0" />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
-        {/* Right Controls */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* DB Sync Badge */}
-          <div className="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0D1829] border border-white/10 text-[11px]">
+        {/* Right: Studio Controls + User Menu */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Sync Indicator */}
+          <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 border border-slate-200 text-xs">
             {syncStatus === "saving" ? (
               <>
-                <Loader2 className="w-3 h-3 text-[#B5943C] animate-spin" />
-                <span className="text-[#F5EEDB]">Saving...</span>
+                <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+                <span className="text-slate-600">Saving...</span>
               </>
             ) : syncStatus === "error" ? (
               <>
-                <Database className="w-3 h-3 text-red-400" />
-                <span className="text-red-300">Sync Error</span>
+                <Database className="w-3.5 h-3.5 text-red-500" />
+                <span className="text-red-600">Sync error</span>
               </>
             ) : (
               <>
-                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                <span className="text-stone-300">Saved</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span className="text-slate-600">Saved</span>
               </>
             )}
           </div>
 
           {activeView === "studio" && (
-            <>
-              {/* Template Dropdown */}
+            <div className="hidden md:flex items-center gap-1.5">
+              {/* Template Selector */}
               <div className="relative">
                 <button
                   type="button"
@@ -208,54 +191,42 @@ export default function Navbar({
                     setShowColorPicker(false);
                     setShowUserMenu(false);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/15 hover:border-[#B5943C]/60 bg-[#0D1829] text-xs font-medium text-stone-200 transition"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 hover:border-slate-400 bg-white text-xs font-medium text-slate-700 transition"
                 >
-                  <LayoutTemplate className="w-3.5 h-3.5 text-[#B5943C]" />
-                  <span>{selectedTemplate.name}</span>
-                  <ChevronDown className="w-3 h-3 text-stone-400" />
+                  <LayoutTemplate className="w-3.5 h-3.5 text-blue-600" />
+                  <span className="max-w-[120px] truncate">{selectedTemplate.name}</span>
+                  <ChevronDown className="w-3 h-3 text-slate-400" />
                 </button>
 
                 {showTemplateMenu && (
                   <div
-                    className="absolute left-0 sm:right-0 sm:left-auto mt-1.5 w-72 bg-white text-stone-900 border border-stone-200 rounded-xl shadow-2xl py-1 z-50 max-h-96 overflow-y-auto"
+                    className="absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-50 max-h-96 overflow-y-auto"
                     onClick={() => setShowTemplateMenu(false)}
                   >
-                    <div className="px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-stone-400 border-b border-stone-100 flex items-center justify-between">
-                      <span>Select Design</span>
-                      <span className="text-[10px] text-[#1B365D] font-bold">{RESUME_TEMPLATES.length} Formats</span>
+                    <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                      Templates ({RESUME_TEMPLATES.length})
                     </div>
                     {RESUME_TEMPLATES.map((tmpl) => (
                       <button
                         key={tmpl.id}
                         type="button"
                         onClick={() => setSelectedTemplateId(tmpl.id)}
-                        className={`w-full text-left px-3 py-2.5 flex items-start justify-between text-xs hover:bg-[#FAF9F6] transition ${
-                          selectedTemplateId === tmpl.id ? "bg-[#F7F5F0] text-[#1B365D] font-bold" : "text-stone-700"
+                        className={`w-full text-left px-3 py-2 flex items-start justify-between text-xs hover:bg-slate-50 transition ${
+                          selectedTemplateId === tmpl.id ? "bg-blue-50 text-blue-700 font-semibold" : "text-slate-700"
                         }`}
                       >
                         <div>
-                          <div className="flex items-center gap-1.5">
-                            <span>{tmpl.name}</span>
-                            {tmpl.badge && (
-                              <span className={`text-[9px] px-1.5 py-0.2 rounded font-semibold ${
-                                tmpl.featured
-                                  ? "bg-[#F5EEDB] text-[#9A7B2C] border border-[#B5943C]/40"
-                                  : "bg-stone-100 text-stone-700"
-                              }`}>
-                                {tmpl.badge}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-[10px] text-stone-500 font-normal mt-0.5">{tmpl.tagline}</p>
+                          <div>{tmpl.name}</div>
+                          <p className="text-[11px] text-slate-500 font-normal mt-0.5">{tmpl.tagline}</p>
                         </div>
-                        {selectedTemplateId === tmpl.id && <Check className="w-4 h-4 text-[#1B365D] shrink-0 mt-0.5" />}
+                        {selectedTemplateId === tmpl.id && <Check className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />}
                       </button>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* Accent Color */}
+              {/* Color Picker */}
               <div className="relative">
                 <button
                   type="button"
@@ -264,20 +235,20 @@ export default function Navbar({
                     setShowTemplateMenu(false);
                     setShowUserMenu(false);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/15 hover:border-[#B5943C]/60 bg-[#0D1829] text-xs font-medium text-stone-200 transition"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 hover:border-slate-400 bg-white text-xs font-medium text-slate-700 transition"
+                  title="Accent Color"
                 >
                   <span
-                    className="w-3.5 h-3.5 rounded-full border border-white/30 shrink-0"
+                    className="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0"
                     style={{ backgroundColor: themeColor }}
                   />
-                  <span className="hidden sm:inline">Accent</span>
-                  <ChevronDown className="w-3 h-3 text-stone-400" />
+                  <ChevronDown className="w-3 h-3 text-slate-400" />
                 </button>
 
                 {showColorPicker && (
-                  <div className="absolute right-0 mt-1.5 w-60 bg-white text-stone-900 border border-stone-200 rounded-xl shadow-2xl p-3 z-50 space-y-3">
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
-                      Accent Palette
+                  <div className="absolute right-0 mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-lg p-3 z-50 space-y-3">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      Accent Color
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                       {COLOR_THEMES.map((theme) => (
@@ -288,27 +259,27 @@ export default function Navbar({
                             setThemeColor(theme.value);
                             setShowColorPicker(false);
                           }}
-                          className="group flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-stone-100 transition"
+                          className="flex flex-col items-center gap-1 p-1 rounded-lg hover:bg-slate-100 transition"
                         >
                           <span
-                            className="w-6 h-6 rounded-full border border-black/10 flex items-center justify-center shadow-xs group-hover:scale-110 transition"
+                            className="w-6 h-6 rounded-full border border-black/10 flex items-center justify-center"
                             style={{ backgroundColor: theme.value }}
                           >
                             {themeColor.toLowerCase() === theme.value.toLowerCase() && (
                               <Check className="w-3 h-3 text-white" />
                             )}
                           </span>
-                          <span className="text-[9px] text-stone-600 truncate max-w-full">{theme.name}</span>
+                          <span className="text-[10px] text-slate-600 truncate max-w-full">{theme.name}</span>
                         </button>
                       ))}
                     </div>
-                    <div className="pt-2 border-t border-stone-100 flex items-center justify-between gap-2">
-                      <span className="text-xs text-stone-600 font-medium">Custom:</span>
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-xs text-slate-600">Custom:</span>
                       <input
                         type="color"
                         value={themeColor}
                         onChange={(e) => setThemeColor(e.target.value)}
-                        className="w-8 h-8 rounded border border-stone-300 cursor-pointer p-0.5"
+                        className="w-8 h-8 rounded border border-slate-300 cursor-pointer p-0.5"
                       />
                     </div>
                   </div>
@@ -316,12 +287,12 @@ export default function Navbar({
               </div>
 
               {/* Font Selector */}
-              <div className="hidden md:flex items-center gap-1 border border-white/15 rounded-lg px-2 py-1 bg-[#0D1829] text-xs">
-                <Type className="w-3.5 h-3.5 text-stone-400" />
+              <div className="hidden lg:flex items-center gap-1 border border-slate-300 rounded-lg px-2 py-1 bg-white text-xs">
+                <Type className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={fontFamily}
                   onChange={(e) => setFontFamily(e.target.value)}
-                  className="text-xs bg-[#0D1829] text-stone-200 outline-hidden font-medium cursor-pointer"
+                  className="text-xs bg-white text-slate-700 outline-hidden font-medium cursor-pointer"
                 >
                   {FONT_OPTIONS.map((f) => (
                     <option key={f.value} value={f.value}>{f.name}</option>
@@ -329,60 +300,54 @@ export default function Navbar({
                 </select>
               </div>
 
-              {/* Utilities */}
-              <div className="hidden lg:flex items-center gap-1 border-l border-white/10 pl-2">
-                <button
-                  type="button"
-                  onClick={handleLoadSample}
-                  className="px-2 py-1 text-xs font-medium text-stone-300 hover:text-white hover:bg-white/5 rounded-md transition"
-                  title="Load executive sample data"
-                >
-                  Sample
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="p-1.5 text-stone-400 hover:text-red-400 hover:bg-white/5 rounded-md transition"
-                  title="Clear all fields"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportJSON}
-                  className="p-1.5 text-stone-400 hover:text-white hover:bg-white/5 rounded-md transition"
-                  title="Export JSON"
-                >
-                  <Upload className="w-3.5 h-3.5 rotate-180" />
-                </button>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept=".json"
-                  onChange={handleImportJSON}
-                  className="hidden"
-                  id="import-json-input"
-                />
-                <label
-                  htmlFor="import-json-input"
-                  className="p-1.5 text-stone-400 hover:text-white hover:bg-white/5 rounded-md transition cursor-pointer"
-                  title="Import JSON"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                </label>
-              </div>
+              {/* Save Button */}
+              <button
+                type="button"
+                onClick={onManualSave}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition"
+                title="Save changes to your account"
+              >
+                <Save className="w-3.5 h-3.5 text-slate-600" />
+                <span className="hidden xl:inline">Save</span>
+              </button>
 
-              {/* Primary Export & Archive PDF */}
+              {/* Clear & Import */}
+              <button
+                type="button"
+                onClick={handleClear}
+                className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                title="Clear fields"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json"
+                onChange={handleImportJSON}
+                className="hidden"
+                id="import-json-input"
+              />
+              <label
+                htmlFor="import-json-input"
+                className="hidden xl:flex p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+                title="Import JSON"
+              >
+                <Upload className="w-4 h-4" />
+              </label>
+
+              {/* Download PDF CTA */}
               <button
                 type="button"
                 disabled={isGeneratingPDF}
                 onClick={onDirectDownload}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#B5943C] hover:bg-[#9A7B2C] text-[#0D1829] rounded-lg text-xs font-bold shadow-xs transition active:scale-95 disabled:opacity-60"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition disabled:opacity-60"
               >
                 {isGeneratingPDF ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Saving...</span>
+                    <span>Saving PDF...</span>
                   </>
                 ) : (
                   <>
@@ -391,11 +356,11 @@ export default function Navbar({
                   </>
                 )}
               </button>
-            </>
+            </div>
           )}
 
-          {/* Account Menu */}
-          <div className="relative">
+          {/* Account Avatar Dropdown (Desktop) */}
+          <div className="relative hidden md:block">
             <button
               type="button"
               onClick={() => {
@@ -403,65 +368,30 @@ export default function Navbar({
                 setShowColorPicker(false);
                 setShowTemplateMenu(false);
               }}
-              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-white/15 hover:border-[#B5943C]/60 bg-[#0D1829] text-xs font-medium text-white transition"
+              className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-slate-300 bg-slate-50 text-xs font-semibold text-slate-800 transition"
             >
-              <img
-                src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "U")}&background=1b365d&color=fff`}
-                alt={currentUser?.name}
-                className="w-5 h-5 rounded-full object-cover border border-[#B5943C]/50"
-              />
-              <span className="hidden sm:inline max-w-[110px] truncate">{currentUser?.name}</span>
-              <ChevronDown className="w-3 h-3 text-stone-400" />
+              <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[11px] font-bold">
+                {(currentUser?.name || "U").charAt(0).toUpperCase()}
+              </span>
+              <span className="max-w-[100px] truncate">{currentUser?.name}</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
 
             {showUserMenu && (
-              <div className="absolute right-0 mt-1.5 w-72 bg-white text-stone-900 border border-stone-200 rounded-xl shadow-2xl p-3.5 z-50 space-y-3">
-                <div className="flex items-center gap-3 pb-2.5 border-b border-stone-100">
-                  <img
-                    src={currentUser?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser?.name || "U")}&background=1b365d&color=fff`}
-                    alt={currentUser?.name}
-                    className="w-10 h-10 rounded-full object-cover border border-stone-300"
-                  />
-                  <div className="min-w-0">
-                    <div className="font-bold text-xs text-stone-900 truncate">{currentUser?.name}</div>
-                    <div className="text-[11px] text-stone-500 truncate">{currentUser?.email}</div>
-                  </div>
+              <div className="absolute right-0 mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-lg p-3.5 z-50 space-y-3">
+                <div className="pb-2.5 border-b border-slate-100">
+                  <div className="font-semibold text-xs text-slate-900 truncate">{currentUser?.name}</div>
+                  <div className="text-[11px] text-slate-500 truncate">{currentUser?.email}</div>
                 </div>
 
-                {/* DB Mode & Mobile LAN URL */}
-                <div className="p-2.5 rounded-lg bg-[#FAF9F6] border border-stone-200 text-[11px] space-y-1">
-                  <div className="font-semibold text-[#1B365D] flex items-center gap-1.5">
-                    <Database className="w-3.5 h-3.5 text-[#9A7B2C]" />
-                    <span>{dbHealth?.label || "Database Connected"}</span>
+                {dbHealth?.lanUrls && dbHealth.lanUrls.length > 0 && (
+                  <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-start gap-1.5">
+                    <Smartphone className="w-3.5 h-3.5 shrink-0 mt-0.5 text-blue-600" />
+                    <span className="break-all">
+                      Mobile Wi-Fi: <strong className="font-mono text-slate-800">{dbHealth.lanUrls[0]}</strong>
+                    </span>
                   </div>
-                  {dbHealth?.lanUrls && dbHealth.lanUrls.length > 0 && (
-                    <div className="text-stone-600 flex items-start gap-1 pt-0.5">
-                      <Smartphone className="w-3.5 h-3.5 shrink-0 mt-0.5 text-stone-400" />
-                      <span>
-                        Open on Mobile (Wi-Fi): <b className="font-mono text-stone-800">{dbHealth.lanUrls[0]}</b>
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <button
-                    type="button"
-                    onClick={() => { setActiveView("dashboard"); setShowUserMenu(false); }}
-                    className="p-2 rounded-lg bg-[#FAF9F6] hover:bg-stone-100 border border-stone-200 text-xs"
-                  >
-                    <div className="font-bold text-[#1B365D]">{resumesCount}</div>
-                    <div className="text-[10px] text-stone-500">Resumes</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setActiveView("pdfs"); setShowUserMenu(false); }}
-                    className="p-2 rounded-lg bg-[#FAF9F6] hover:bg-stone-100 border border-stone-200 text-xs"
-                  >
-                    <div className="font-bold text-[#9A7B2C]">{pdfsCount}</div>
-                    <div className="text-[10px] text-stone-500">Stored PDFs</div>
-                  </button>
-                </div>
+                )}
 
                 <button
                   type="button"
@@ -477,8 +407,165 @@ export default function Navbar({
               </div>
             )}
           </div>
+
+          {/* Mobile Quick Download + Menu Toggle */}
+          <div className="flex md:hidden items-center gap-1.5">
+            {activeView === "studio" && (
+              <button
+                type="button"
+                disabled={isGeneratingPDF}
+                onClick={onDirectDownload}
+                className="flex items-center gap-1 px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold disabled:opacity-60"
+              >
+                {isGeneratingPDF ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                <span>PDF</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+              aria-label="Toggle menu"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-4">
+          {/* Navigation Links */}
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => { setActiveView("studio"); setMobileMenuOpen(false); }}
+              className={`py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 border ${
+                activeView === "studio" ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-slate-50 border-slate-200 text-slate-700"
+              }`}
+            >
+              <PenTool className="w-4 h-4" />
+              <span>Builder</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveView("dashboard"); setMobileMenuOpen(false); }}
+              className={`py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 border ${
+                activeView === "dashboard" ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-slate-50 border-slate-200 text-slate-700"
+              }`}
+            >
+              <FolderOpen className="w-4 h-4" />
+              <span>Resumes ({resumesCount})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => { setActiveView("pdfs"); setMobileMenuOpen(false); }}
+              className={`py-2 px-2 rounded-lg text-xs font-semibold flex flex-col items-center gap-1 border ${
+                activeView === "pdfs" ? "bg-blue-50 border-blue-200 text-blue-700" : "bg-slate-50 border-slate-200 text-slate-700"
+              }`}
+            >
+              <FileCheck2 className="w-4 h-4" />
+              <span>PDFs ({pdfsCount})</span>
+            </button>
+          </div>
+
+          {/* Mobile Studio Options */}
+          {activeView === "studio" && (
+            <div className="space-y-3 pt-2 border-t border-slate-100">
+              <div>
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">Resume Title</label>
+                <input
+                  type="text"
+                  value={activeResumeTitle}
+                  onChange={(e) => setActiveResumeTitle(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Template</label>
+                  <select
+                    value={selectedTemplateId}
+                    onChange={(e) => setSelectedTemplateId(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {RESUME_TEMPLATES.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">Font</label>
+                  <select
+                    value={fontFamily}
+                    onChange={(e) => setFontFamily(e.target.value)}
+                    className="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"
+                  >
+                    {FONT_OPTIONS.map((f) => (
+                      <option key={f.value} value={f.value}>{f.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {COLOR_THEMES.slice(0, 6).map((theme) => (
+                    <button
+                      key={theme.value}
+                      type="button"
+                      onClick={() => setThemeColor(theme.value)}
+                      className="w-6 h-6 rounded-full border border-black/10 flex items-center justify-center"
+                      style={{ backgroundColor: theme.value }}
+                    >
+                      {themeColor.toLowerCase() === theme.value.toLowerCase() && (
+                        <Check className="w-3 h-3 text-white" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { onManualSave(); setMobileMenuOpen(false); }}
+                    className="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold flex items-center gap-1"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>Save</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { handleClear(); setMobileMenuOpen(false); }}
+                    className="px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-semibold"
+                  >
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Account Footer */}
+          <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-slate-900 truncate">{currentUser?.name}</div>
+              <div className="text-[11px] text-slate-500 truncate">{currentUser?.email}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => { setMobileMenuOpen(false); onLogout(); }}
+              className="px-3 py-1.5 rounded-lg bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-1"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

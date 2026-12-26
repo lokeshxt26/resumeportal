@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Plus, Trash2, ChevronDown, ChevronUp, Briefcase, Calendar, MapPin, Sparkles } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ChevronUp, Briefcase } from "lucide-react";
 
 export default function ExperienceEditor({ experiences = [], onChange }) {
   const [expandedId, setExpandedId] = useState(experiences[0]?.id || null);
@@ -20,7 +20,7 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
   };
 
   const removeExperience = (id) => {
-    if (window.confirm("Remove this experience?")) {
+    if (window.confirm("Remove this work experience entry?")) {
       onChange(experiences.filter((e) => e.id !== id));
     }
   };
@@ -40,43 +40,33 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
     );
   };
 
-  const insertSampleBullets = (id) => {
-    const sample = 
-`• Engineered scalable microservices handling 100k+ daily transactions with 99.9% uptime.
-• Led cross-functional team of 5 engineers to deliver features 2 weeks ahead of target schedule.
-• Decreased database query latency by 40% through indexing and caching optimizations.`;
-    const exp = experiences.find((e) => e.id === id);
-    const existing = exp?.description?.trim();
-    updateItem(id, "description", existing ? `${existing}\n${sample}` : sample);
-  };
-
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          List your work history starting with your most recent position.
+          Add your work experience starting with your most recent role.
         </p>
         <button
           type="button"
           onClick={addExperience}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
         >
           <Plus className="w-4 h-4" />
-          Add Job
+          Add Experience
         </button>
       </div>
 
       {experiences.length === 0 ? (
-        <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
-          <Briefcase className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-slate-600">No work experiences added yet</p>
-          <p className="text-xs text-slate-400 mt-1">Click "Add Job" to add your work history.</p>
+        <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+          <Briefcase className="w-9 h-9 text-slate-300 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-700">No work experience added</p>
+          <p className="text-xs text-slate-500 mt-1">Click "Add Experience" to enter your roles.</p>
           <button
             type="button"
             onClick={addExperience}
-            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"
+            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
           >
-            <Plus className="w-4 h-4" /> Add Your First Job
+            <Plus className="w-4 h-4" /> Add Work Experience
           </button>
         </div>
       ) : (
@@ -84,22 +74,21 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
           {experiences.map((exp, idx) => {
             const isExpanded = expandedId === exp.id;
             return (
-              <div 
-                key={exp.id} 
-                className="border border-slate-200 rounded-xl bg-white shadow-2xs overflow-hidden transition"
+              <div
+                key={exp.id}
+                className="border border-slate-200 rounded-xl bg-white overflow-hidden"
               >
-                {/* Accordion Header */}
-                <div 
+                <div
                   onClick={() => setExpandedId(isExpanded ? null : exp.id)}
-                  className="flex items-center justify-between p-3.5 bg-slate-50/70 hover:bg-slate-100/80 cursor-pointer select-none border-b border-slate-100"
+                  className="flex items-center justify-between p-3.5 bg-slate-50 hover:bg-slate-100/80 cursor-pointer select-none border-b border-slate-200/70"
                 >
-                  <div className="flex items-center gap-2.5 truncate">
-                    <span className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 font-semibold text-xs flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
-                    <div className="truncate">
-                      <div className="text-sm font-bold text-slate-900 truncate">
-                        {exp.role || "Untitled Role"}
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 truncate">
+                        {exp.role || "Job Title"}
                       </div>
                       <div className="text-xs text-slate-500 truncate">
                         {exp.company || "Company Name"} {exp.startDate ? `• ${exp.startDate}` : ""}
@@ -107,7 +96,7 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -123,64 +112,63 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
                   </div>
                 </div>
 
-                {/* Accordion Body */}
                 {isExpanded && (
                   <div className="p-4 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Job Title / Role *
                         </label>
                         <input
                           type="text"
                           value={exp.role || ""}
                           onChange={(e) => updateItem(exp.id, "role", e.target.value)}
-                          placeholder="e.g. Senior Software Engineer"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                          placeholder="Enter your job title"
+                          className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Company Name *
                         </label>
                         <input
                           type="text"
                           value={exp.company || ""}
                           onChange={(e) => updateItem(exp.id, "company", e.target.value)}
-                          placeholder="e.g. Google / Microsoft"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                          placeholder="Enter company name"
+                          className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           Location
                         </label>
                         <input
                           type="text"
                           value={exp.location || ""}
                           onChange={(e) => updateItem(exp.id, "location", e.target.value)}
-                          placeholder="e.g. Hyderabad, India (or Remote)"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                          placeholder="City, Country or Remote"
+                          className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          Start Date (e.g. 2022-04 or Apr 2022)
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                          Start Date
                         </label>
                         <input
                           type="text"
                           value={exp.startDate || ""}
                           onChange={(e) => updateItem(exp.id, "startDate", e.target.value)}
-                          placeholder="YYYY-MM (e.g. 2022-04)"
-                          className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                          placeholder="YYYY-MM"
+                          className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1.5">
                           End Date
                         </label>
                         <input
@@ -188,51 +176,37 @@ export default function ExperienceEditor({ experiences = [], onChange }) {
                           disabled={exp.current}
                           value={exp.current ? "Present" : exp.endDate || ""}
                           onChange={(e) => updateItem(exp.id, "endDate", e.target.value)}
-                          placeholder="YYYY-MM (or leave blank if current)"
-                          className={`w-full px-3 py-2 text-sm border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden ${
+                          placeholder="YYYY-MM"
+                          className={`w-full px-3 py-2 text-base sm:text-sm border rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden ${
                             exp.current ? "bg-slate-100 text-slate-400 border-slate-200" : "border-slate-300"
                           }`}
                         />
                       </div>
 
-                      <div className="flex items-center pt-5">
+                      <div className="flex items-center sm:pt-5">
                         <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-medium text-slate-700">
                           <input
                             type="checkbox"
                             checked={!!exp.current}
                             onChange={(e) => updateItem(exp.id, "current", e.target.checked)}
-                            className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
+                            className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
                           />
-                          <span>I currently work in this role</span>
+                          <span>Currently working here</span>
                         </label>
                       </div>
                     </div>
 
-                    {/* Bullet Points / Description */}
                     <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="block text-xs font-semibold text-slate-700">
-                          Key Achievements & Responsibilities (Bullet Points)
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => insertSampleBullets(exp.id)}
-                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
-                        >
-                          <Sparkles className="w-3 h-3" />
-                          Insert Sample Bullets
-                        </button>
-                      </div>
+                      <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Responsibilities & Achievements
+                      </label>
                       <textarea
                         rows={4}
                         value={exp.description || ""}
                         onChange={(e) => updateItem(exp.id, "description", e.target.value)}
-                        placeholder="• Spearheaded development of...&#10;• Increased revenue or reduced costs by...&#10;• Led team of engineers to deliver..."
-                        className="w-full p-2.5 text-xs sm:text-sm font-mono border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden leading-relaxed"
+                        placeholder="Describe your key responsibilities and measurable results..."
+                        className="w-full p-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden leading-relaxed"
                       />
-                      <p className="text-[11px] text-slate-400 mt-1">
-                        Tip: Use strong action verbs (Architected, Engineered, Optimized, Spearheaded) with metrics (% or $).
-                      </p>
                     </div>
                   </div>
                 )}

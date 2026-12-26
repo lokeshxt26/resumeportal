@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   FileText, Plus, Copy, Trash2, Calendar,
-  LayoutTemplate, Edit3, FolderOpen, Database, ArrowRight
+  LayoutTemplate, Edit3, FolderOpen, ArrowRight
 } from "lucide-react";
 import { RESUME_TEMPLATES } from "./templates";
 
@@ -20,13 +20,11 @@ export default function DashboardView({
   const [newTitle, setNewTitle] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const handleCreate = async (useSample) => {
+  const handleCreate = async (e) => {
+    e.preventDefault();
     setCreating(true);
     try {
-      await onCreateResume(
-        newTitle.trim() || (useSample ? "Executive Resume" : "Untitled Resume"),
-        useSample
-      );
+      await onCreateResume(newTitle.trim() || "Untitled Resume");
       setNewTitle("");
       setShowCreateForm(false);
     } finally {
@@ -35,36 +33,32 @@ export default function DashboardView({
   };
 
   return (
-    <div className="max-w-7xl mx-auto w-full p-4 sm:p-8 space-y-6">
-      {/* Classic Executive Welcome Banner */}
-      <div className="bg-[#132238] rounded-2xl p-6 sm:p-8 text-[#FAF9F6] shadow-md border border-[#264B7F]/40 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white/5 border border-[#B5943C]/40 text-[#F5EEDB] text-xs font-medium">
-            <Database className="w-3.5 h-3.5 text-[#B5943C]" />
-            <span>Account Portfolio Synchronized</span>
-          </div>
-          <h1 className="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Welcome back, {currentUser?.name || "Member"}
+    <div className="max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 space-y-6">
+      {/* Header Summary */}
+      <div className="bg-white rounded-xl p-5 sm:p-6 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-xl sm:text-2xl font-bold text-slate-900">
+            Welcome, {currentUser?.name || "User"}
           </h1>
-          <p className="text-xs sm:text-sm text-stone-300 max-w-xl font-light">
-            Curate, duplicate, and refine your resumes across all target roles. Every revision is preserved in your account.
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            Manage your saved resumes and access them anytime from any device.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-center min-w-[100px]">
-            <div className="font-editorial text-2xl font-bold text-white">{resumesList.length}</div>
-            <div className="text-[11px] text-stone-300">Saved Resumes</div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="px-3.5 py-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+            <div className="text-lg font-bold text-slate-900">{resumesList.length}</div>
+            <div className="text-[11px] text-slate-500">Resumes</div>
           </div>
 
           <button
             type="button"
             onClick={onOpenPdfVault}
-            className="px-4 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-center min-w-[110px] transition group"
+            className="px-3.5 py-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-center transition"
           >
-            <div className="font-editorial text-2xl font-bold text-[#F5EEDB]">{pdfsCount}</div>
-            <div className="text-[11px] text-stone-300 flex items-center justify-center gap-1">
-              <span>PDF Vault</span>
+            <div className="text-lg font-bold text-blue-600">{pdfsCount}</div>
+            <div className="text-[11px] text-slate-500 flex items-center gap-1">
+              <span>Saved PDFs</span>
               <ArrowRight className="w-3 h-3" />
             </div>
           </button>
@@ -72,7 +66,7 @@ export default function DashboardView({
           <button
             type="button"
             onClick={() => setShowCreateForm(true)}
-            className="px-5 py-3.5 rounded-xl bg-[#B5943C] hover:bg-[#9A7B2C] text-[#0D1829] font-bold text-xs sm:text-sm shadow-xs flex items-center gap-2 transition active:scale-95"
+            className="px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition"
           >
             <Plus className="w-4 h-4" />
             <span>New Resume</span>
@@ -80,130 +74,119 @@ export default function DashboardView({
         </div>
       </div>
 
-      {/* Create Drawer */}
+      {/* Inline Create Form */}
       {showCreateForm && (
-        <div className="bg-white rounded-2xl p-5 border border-stone-300 shadow-md space-y-4">
+        <form onSubmit={handleCreate} className="bg-white rounded-xl p-5 border border-blue-200 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="font-editorial text-base font-bold text-stone-900">
-              Create a New Resume
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-900">Create New Blank Resume</h3>
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="text-xs text-stone-400 hover:text-stone-700 font-semibold"
+              className="text-xs text-slate-500 hover:text-slate-800"
             >
               Cancel
             </button>
           </div>
-          <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex flex-col sm:flex-row gap-2.5">
             <input
               type="text"
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="Title (e.g., Senior Engineering Lead, Product Manager...)"
-              className="flex-1 px-4 py-2.5 text-sm border border-stone-300 rounded-xl focus:ring-2 focus:ring-[#1B365D] outline-hidden bg-[#FAF9F6]"
+              placeholder="Resume title (e.g. Software Engineer Resume)"
+              className="flex-1 px-3.5 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
             />
             <button
-              type="button"
+              type="submit"
               disabled={creating}
-              onClick={() => handleCreate(true)}
-              className="px-4 py-2.5 bg-[#1B365D] hover:bg-[#132238] text-white font-semibold text-xs rounded-xl transition disabled:opacity-60"
+              className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm rounded-lg transition disabled:opacity-60"
             >
-              Start with Executive Sample
-            </button>
-            <button
-              type="button"
-              disabled={creating}
-              onClick={() => handleCreate(false)}
-              className="px-4 py-2.5 bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold text-xs rounded-xl border border-stone-300 transition disabled:opacity-60"
-            >
-              Blank Document
+              {creating ? "Creating..." : "Create Resume"}
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       {/* Resumes Grid */}
       <div>
-        <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-stone-500 mb-3 flex items-center gap-2">
-          <FolderOpen className="w-4 h-4 text-[#1B365D]" />
-          Saved Resumes ({resumesList.length})
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+          <FolderOpen className="w-4 h-4 text-blue-600" />
+          <span>Your Resumes ({resumesList.length})</span>
         </h2>
 
         {resumesList.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-dashed border-stone-300 p-12 text-center">
-            <FileText className="w-12 h-12 text-stone-300 mx-auto mb-3" />
-            <h3 className="font-editorial font-bold text-stone-800 text-lg">No Resumes Created Yet</h3>
-            <p className="text-xs text-stone-500 mt-1">Click "New Resume" above to begin composing.</p>
+          <div className="bg-white rounded-xl border border-dashed border-slate-300 p-10 text-center">
+            <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+            <h3 className="font-semibold text-slate-800 text-sm">No resumes saved yet</h3>
+            <p className="text-xs text-slate-500 mt-1">Click "New Resume" above to start building your resume.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {resumesList.map((item) => {
               const isActive = item.id === activeResumeId;
               const tmpl = RESUME_TEMPLATES.find((t) => t.id === item.templateId) || RESUME_TEMPLATES[0];
-              const candidateName = item.data?.personalInfo?.fullName || "Unnamed Candidate";
-              const candidateRole = item.data?.personalInfo?.jobTitle || "No title set";
+              const candidateName = item.data?.personalInfo?.fullName || "Blank Resume";
+              const candidateRole = item.data?.personalInfo?.jobTitle || "Click Open to enter details";
 
               return (
                 <div
                   key={item.id}
-                  className={`bg-white rounded-xl p-5 border transition-all flex flex-col justify-between ${
+                  className={`bg-white rounded-xl p-5 border transition flex flex-col justify-between ${
                     isActive
-                      ? "border-[#1B365D] ring-1 ring-[#1B365D]/30 shadow-md"
-                      : "border-stone-200 hover:border-stone-300 shadow-2xs hover:shadow-sm"
+                      ? "border-blue-600 ring-1 ring-blue-600/20"
+                      : "border-slate-200 hover:border-slate-300"
                   }`}
                 >
                   <div>
                     <div
-                      className="h-1.5 w-full rounded-full mb-4"
-                      style={{ backgroundColor: item.themeColor || "#1B365D" }}
+                      className="h-1.5 w-full rounded-full mb-3.5"
+                      style={{ backgroundColor: item.themeColor || "#2563eb" }}
                     />
 
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-editorial font-bold text-base text-stone-900 line-clamp-1">
+                      <h3 className="font-semibold text-sm text-slate-900 truncate">
                         {item.title}
                       </h3>
                       {isActive && (
-                        <span className="shrink-0 px-2 py-0.5 rounded bg-[#F5EEDB] text-[#9A7B2C] border border-[#B5943C]/40 text-[10px] font-bold">
+                        <span className="shrink-0 px-2 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-semibold">
                           Active
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs font-semibold text-stone-700 mt-1 truncate">
+                    <p className="text-xs font-medium text-slate-700 mt-1 truncate">
                       {candidateName}
                     </p>
-                    <p className="text-[11px] text-stone-400 truncate">
+                    <p className="text-xs text-slate-400 truncate">
                       {candidateRole}
                     </p>
 
-                    <div className="flex items-center gap-2 text-[11px] text-stone-500 mt-4 pt-3 border-t border-stone-100">
-                      <span className="flex items-center gap-1 font-medium text-stone-700">
-                        <LayoutTemplate className="w-3.5 h-3.5 text-[#1B365D]" />
-                        {tmpl.name}
+                    <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-4 pt-3 border-t border-slate-100">
+                      <span className="flex items-center gap-1 font-medium text-slate-600 truncate">
+                        <LayoutTemplate className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                        <span className="truncate">{tmpl.name}</span>
                       </span>
                       <span>•</span>
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3 h-3 text-stone-400" />
+                      <span className="flex items-center gap-1 shrink-0">
+                        <Calendar className="w-3 h-3 text-slate-400" />
                         {new Date(item.lastModified).toLocaleDateString()}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 mt-4 pt-3 border-t border-stone-100">
+                  <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100">
                     <button
                       type="button"
                       onClick={() => onOpenResume(item.id)}
-                      className="flex-1 py-2 px-3 rounded-lg bg-[#1B365D] hover:bg-[#132238] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition"
+                      className="flex-1 py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
-                      <span>Open in Studio</span>
+                      <span>Open Builder</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => onDuplicateResume(item.id)}
-                      className="p-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 transition"
+                      className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
                       title="Duplicate Resume"
                     >
                       <Copy className="w-4 h-4" />

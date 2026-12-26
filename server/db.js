@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Store SQLite DB in a durable home folder (or DB_PATH env var) so project folder updates never wipe accounts
+// Store SQLite DB in a durable home directory (or DB_PATH env var) so code updates never wipe registered accounts
 const DEFAULT_DB_DIR = path.join(os.homedir(), ".resumify-data");
 const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DB_DIR, "resumify.db");
 
@@ -15,6 +15,7 @@ let dbInstance = null;
 
 /**
  * Initializes the SQLite database (via sql.js) and ensures schema tables exist.
+ * Existing registered users and resume data are always preserved.
  */
 export async function getDb() {
   if (dbInstance) return dbInstance;
@@ -22,12 +23,6 @@ export async function getDb() {
   const dbDir = path.dirname(DB_PATH);
   if (!fs.existsSync(dbDir)) {
     fs.mkdirSync(dbDir, { recursive: true });
-  }
-
-  // Migrate legacy local server/resumify.db if present and durable DB doesn't exist yet
-  const legacyPath = path.join(__dirname, "resumify.db");
-  if (!fs.existsSync(DB_PATH) && fs.existsSync(legacyPath)) {
-    fs.copyFileSync(legacyPath, DB_PATH);
   }
 
   const SQL = await initSqlJs();
@@ -56,7 +51,7 @@ export async function getDb() {
       user_id TEXT NOT NULL,
       title TEXT NOT NULL,
       template_id TEXT NOT NULL DEFAULT 'corporate',
-      theme_color TEXT NOT NULL DEFAULT '#1b365d',
+      theme_color TEXT NOT NULL DEFAULT '#2563eb',
       font_family TEXT NOT NULL DEFAULT '''Inter'', sans-serif',
       font_size INTEGER NOT NULL DEFAULT 13,
       data_json TEXT NOT NULL,
@@ -77,6 +72,41 @@ export async function getDb() {
       FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     );
   `);
+
+  // Safely merge any users/resumes from legacy local server/resumify.db if present without overwriting existing rows
+  const legacyPath = path.join(__dirname, "resumify.db");
+  if (legacyPath !== DB_PATH && fs.existsSync(legacyPath)) {
+    try {
+      const legacyBuf = fs.readFileSync(legacyPath);
+      const legacyDb = new SQL.Database(legacyBuf);
+
+      const legacyUsers = queryAll(legacyDb, "SELECT * FROM users");
+      for (const u of legacyUsers) {
+        const exists = queryOne(dbInstance, "SELECT id FROM users WHERE LOWER(email) = LOWER(?)", [u.email]);
+        if (!exists) {
+          dbInstance.run(
+            `INSERT OR IGNORE INTO users (id, name, email, password_hash, avatar, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+            [u.id, u.name, u.email.toLowerCase(), u.password_hash, u.avatar || "", u.created_at]
+          );
+        }
+      }
+
+      const legacyResumes = queryAll(legacyDb, "SELECT * FROM resumes");
+      for (const r of legacyResumes) {
+        const ownerExists = queryOne(dbInstance, "SELECT id FROM users WHERE id = ?", [r.user_id]);
+        if (ownerExists) {
+          dbInstance.run(
+            `INSERT OR IGNORE INTO resumes (id, user_id, title, template_id, theme_color, font_family, font_size, data_json, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [r.id, r.user_id, r.title, r.template_id, r.theme_color, r.font_family, r.font_size, r.data_json, r.updated_at]
+          );
+        }
+      }
+      legacyDb.close();
+    } catch {
+      // Ignore legacy migration error if legacy file schema differs
+    }
+  }
 
   persistDb();
   return dbInstance;

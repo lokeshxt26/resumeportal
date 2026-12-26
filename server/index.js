@@ -7,7 +7,7 @@ import fs from "fs";
 import os from "os";
 import { fileURLToPath } from "url";
 import { getDb, getDbPath, queryAll, queryOne, execute } from "./db.js";
-import { initialResumeData, emptyResumeData } from "../src/data/initialData.js";
+import { createBlankResumeData } from "../src/data/initialData.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +16,12 @@ const app = express();
 const PORT = process.env.PORT || 5050;
 const JWT_SECRET = process.env.JWT_SECRET || "resumify_super_secret_jwt_key_2026";
 
-app.use(cors());
+app.use(
+  cors({
+    origin: true,
+    credentials: true
+  })
+);
 app.use(express.json({ limit: "25mb" }));
 
 /**
@@ -42,14 +47,12 @@ function authenticateToken(req, res, next) {
 }
 
 /**
- * Creates a starter resume in DB for a newly registered user
+ * Creates an empty starter resume in DB for a newly registered user (no demo data)
  */
-function createStarterResumeForUser(db, userId, name, email, useSample = true) {
+function createBlankResumeForUser(db, userId) {
   const id = "resume-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
   const now = new Date().toISOString();
-  const baseData = JSON.parse(JSON.stringify(useSample ? initialResumeData : emptyResumeData));
-  if (name) baseData.personalInfo.fullName = name;
-  if (email) baseData.personalInfo.email = email;
+  const blankData = createBlankResumeData();
 
   execute(
     db,
@@ -58,12 +61,12 @@ function createStarterResumeForUser(db, userId, name, email, useSample = true) {
     [
       id,
       userId,
-      `${name ? name.split(" ")[0] + "'s" : "My"} Professional Resume`,
-      "luxe-gradient",
-      "#4f46e5",
+      "Untitled Resume",
+      "corporate",
+      "#2563eb",
       "'Inter', sans-serif",
       13,
-      JSON.stringify(baseData),
+      JSON.stringify(blankData),
       now
     ]
   );
@@ -73,11 +76,11 @@ function createStarterResumeForUser(db, userId, name, email, useSample = true) {
 
 function formatResumeRow(row) {
   if (!row) return null;
-  let parsedData = {};
+  let parsedData = createBlankResumeData();
   try {
     parsedData = JSON.parse(row.data_json);
-  } catch (e) {
-    parsedData = {};
+  } catch {
+    parsedData = createBlankResumeData();
   }
   return {
     id: row.id,
@@ -93,7 +96,7 @@ function formatResumeRow(row) {
 }
 
 // ==========================================
-// HEALTH CHECK & LAN DISCOVERY FOR MOBILE
+// HEALTH CHECK & NETWORK DISCOVERY
 // ==========================================
 function getLanAddresses() {
   const nets = os.networkInterfaces();
@@ -109,15 +112,20 @@ function getLanAddresses() {
 }
 
 app.get("/api/health", async (req, res) => {
-  const db = await getDb();
-  const usersCount = queryOne(db, "SELECT COUNT(*) as count FROM users")?.count || 0;
-  res.json({
-    status: "ok",
-    database: "sqlite-connected",
-    dbPath: getDbPath(),
-    usersCount,
-    lanUrls: getLanAddresses().map((ip) => `http://${ip}:5173`)
-  });
+  try {
+    const db = await getDb();
+    const usersCount = queryOne(db, "SELECT COUNT(*) as count FROM users")?.count || 0;
+    res.json({
+      status: "ok",
+      database: "sqlite-connected",
+      dbPath: getDbPath(),
+      usersCount,
+      lanUrls: getLanAddresses().map((ip) => `http://${ip}:5173`)
+    });
+  } catch (err) {
+    console.error("Health check error:", err);
+    res.status(500).json({ status: "error", error: "Database connection failed" });
+  }
 });
 
 // ==========================================
@@ -131,20 +139,24 @@ app.post("/api/auth/register", async (req, res) => {
     if (!name?.trim() || !email?.trim() || !password) {
       return res.status(400).json({ error: "Name, email, and password are required." });
     }
-    if (password.length < 4) {
-      return res.status(400).json({ error: "Password must be at least 4 characters." });
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: "Password must be at least 6 characters long." });
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const existing = queryOne(db, "SELECT id FROM users WHERE email = ?", [normalizedEmail]);
+    const existing = queryOne(db, "SELECT id FROM users WHERE LOWER(email) = ?", [normalizedEmail]);
     if (existing) {
       return res.status(409).json({ error: "An account with this email already exists. Please sign in." });
     }
 
-    const userId = "user-" + Date.now();
+    const userId = "user-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     const passwordHash = await bcrypt.hash(password, 10);
     const createdAt = new Date().toISOString();
-    const avatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=4f46e5&color=fff&bold=true`;
+    const avatar = "";
 
     execute(
       db,
@@ -152,8 +164,8 @@ app.post("/api/auth/register", async (req, res) => {
       [userId, name.trim(), normalizedEmail, passwordHash, avatar, createdAt]
     );
 
-    // Give every new user a starter resume in the database
-    createStarterResumeForUser(db, userId, name.trim(), normalizedEmail, true);
+    // Create an initial blank resume for the new user
+    createBlankResumeForUser(db, userId);
 
     const token = jwt.sign({ id: userId, email: normalizedEmail, name: name.trim() }, JWT_SECRET, { expiresIn: "30d" });
 
@@ -177,7 +189,7 @@ app.post("/api/auth/login", async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
-    const userRow = queryOne(db, "SELECT * FROM users WHERE email = ?", [normalizedEmail]);
+    const userRow = queryOne(db, "SELECT * FROM users WHERE LOWER(email) = ?", [normalizedEmail]);
 
     if (!userRow) {
       return res.status(401).json({ error: "No account found with this email." });
@@ -188,6 +200,12 @@ app.post("/api/auth/login", async (req, res) => {
       return res.status(401).json({ error: "Incorrect password. Please try again." });
     }
 
+    // Ensure existing user has at least one resume slot
+    const existingResumes = queryOne(db, "SELECT id FROM resumes WHERE user_id = ? LIMIT 1", [userRow.id]);
+    if (!existingResumes) {
+      createBlankResumeForUser(db, userRow.id);
+    }
+
     const token = jwt.sign(
       { id: userRow.id, email: userRow.email, name: userRow.name },
       JWT_SECRET,
@@ -200,7 +218,7 @@ app.post("/api/auth/login", async (req, res) => {
         id: userRow.id,
         name: userRow.name,
         email: userRow.email,
-        avatar: userRow.avatar,
+        avatar: userRow.avatar || "",
         createdAt: userRow.created_at
       }
     });
@@ -210,55 +228,12 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
-app.post("/api/auth/demo", async (req, res) => {
-  try {
-    const db = await getDb();
-    const demoEmail = "karthik.verma@example.com";
-    let userRow = queryOne(db, "SELECT * FROM users WHERE email = ?", [demoEmail]);
-
-    if (!userRow) {
-      const userId = "user-demo-karthik";
-      const passwordHash = await bcrypt.hash("demo1234", 10);
-      const createdAt = new Date().toISOString();
-      const avatar = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200";
-
-      execute(
-        db,
-        `INSERT INTO users (id, name, email, password_hash, avatar, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
-        [userId, "Karthik Verma", demoEmail, passwordHash, avatar, createdAt]
-      );
-      createStarterResumeForUser(db, userId, "Karthik Verma", demoEmail, true);
-      userRow = queryOne(db, "SELECT * FROM users WHERE id = ?", [userId]);
-    }
-
-    const token = jwt.sign(
-      { id: userRow.id, email: userRow.email, name: userRow.name },
-      JWT_SECRET,
-      { expiresIn: "30d" }
-    );
-
-    res.json({
-      token,
-      user: {
-        id: userRow.id,
-        name: userRow.name,
-        email: userRow.email,
-        avatar: userRow.avatar,
-        createdAt: userRow.created_at
-      }
-    });
-  } catch (err) {
-    console.error("Demo login error:", err);
-    res.status(500).json({ error: "Failed to start demo session." });
-  }
-});
-
 app.get("/api/auth/me", authenticateToken, async (req, res) => {
   try {
     const db = await getDb();
     const userRow = queryOne(db, "SELECT id, name, email, avatar, created_at FROM users WHERE id = ?", [req.user.id]);
     if (!userRow) {
-      return res.status(404).json({ error: "User not found." });
+      return res.status(401).json({ error: "User account not found. Please sign in again." });
     }
     const resumeStats = queryOne(db, "SELECT COUNT(*) as count FROM resumes WHERE user_id = ?", [req.user.id]);
     const pdfStats = queryOne(db, "SELECT COUNT(*) as count FROM saved_pdfs WHERE user_id = ?", [req.user.id]);
@@ -268,7 +243,7 @@ app.get("/api/auth/me", authenticateToken, async (req, res) => {
         id: userRow.id,
         name: userRow.name,
         email: userRow.email,
-        avatar: userRow.avatar,
+        avatar: userRow.avatar || "",
         createdAt: userRow.created_at,
         resumeCount: resumeStats?.count || 0,
         pdfCount: pdfStats?.count || 0
@@ -301,18 +276,11 @@ app.get("/api/resumes", authenticateToken, async (req, res) => {
 app.post("/api/resumes", authenticateToken, async (req, res) => {
   try {
     const db = await getDb();
-    const { title, useSample, templateId, themeColor, fontFamily, fontSize, data } = req.body;
+    const { title, templateId, themeColor, fontFamily, fontSize, data } = req.body;
     const id = "resume-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     const now = new Date().toISOString();
 
-    let initialData = data;
-    if (!initialData) {
-      initialData = JSON.parse(JSON.stringify(useSample ? initialResumeData : emptyResumeData));
-      if (!useSample) {
-        initialData.personalInfo.fullName = req.user.name || "";
-        initialData.personalInfo.email = req.user.email || "";
-      }
-    }
+    const initialData = data || createBlankResumeData();
 
     execute(
       db,
@@ -322,8 +290,8 @@ app.post("/api/resumes", authenticateToken, async (req, res) => {
         id,
         req.user.id,
         (title || "Untitled Resume").trim(),
-        templateId || "luxe-gradient",
-        themeColor || "#4f46e5",
+        templateId || "corporate",
+        themeColor || "#2563eb",
         fontFamily || "'Inter', sans-serif",
         fontSize || 13,
         JSON.stringify(initialData),
@@ -467,7 +435,6 @@ app.post("/api/pdfs", authenticateToken, async (req, res) => {
       return res.status(400).json({ error: "Missing PDF data or filename." });
     }
 
-    // Strip any data URI prefix if present
     const cleanBase64 = pdfBase64.includes(",") ? pdfBase64.split(",")[1] : pdfBase64;
     const buffer = Buffer.from(cleanBase64, "base64");
     const id = "pdf-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6);
@@ -483,7 +450,7 @@ app.post("/api/pdfs", authenticateToken, async (req, res) => {
         resumeId || null,
         title || "Generated Resume PDF",
         fileName,
-        templateId || "luxe-gradient",
+        templateId || "corporate",
         buffer.length,
         cleanBase64,
         createdAt
@@ -496,7 +463,7 @@ app.post("/api/pdfs", authenticateToken, async (req, res) => {
         resumeId: resumeId || null,
         title: title || "Generated Resume PDF",
         fileName,
-        templateId: templateId || "luxe-gradient",
+        templateId: templateId || "corporate",
         fileSize: buffer.length,
         createdAt
       }
@@ -567,14 +534,14 @@ if (fs.existsSync(distDir)) {
 getDb()
   .then(() => {
     const server = app.listen(PORT, "0.0.0.0", () => {
-      console.log(`✅ Resumify Backend + SQLite Database running on http://127.0.0.1:${PORT}`);
+      console.log(`Resumify Backend + SQLite Database running on http://127.0.0.1:${PORT}`);
     });
     server.on("error", (err) => {
-      console.error("❌ Express server error:", err);
+      console.error("Express server error:", err);
       process.exit(1);
     });
   })
   .catch((err) => {
-    console.error("❌ Failed to initialize SQLite database:", err);
+    console.error("Failed to initialize SQLite database:", err);
     process.exit(1);
   });

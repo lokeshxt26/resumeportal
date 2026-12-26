@@ -19,20 +19,35 @@ function blobToBase64(blob) {
 }
 
 /**
- * Generates a PDF from DOM element, downloads it directly to the user's device,
- * AND returns { fileName, pdfBase64, fileSize } so it can be persisted to the SQLite database!
- *
- * @param {string} elementId - ID of DOM element to render as PDF
- * @param {string} fileName - Target output file name (e.g., "Karthik_Verma_Resume.pdf")
- * @returns {Promise<{ fileName: string, pdfBase64: string, fileSize: number }>}
+ * Generates an A4 PDF from the resume sheet element, downloads it directly to the user's device,
+ * and returns { fileName, pdfBase64, fileSize } for saving to the backend database.
+ * Uses an unscaled clone in html2canvas so mobile responsive CSS transforms do not shrink the PDF.
  */
 export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
-  const element = document.getElementById(elementId);
-  if (!element) {
+  const sourceElement = document.getElementById(elementId);
+  if (!sourceElement) {
     throw new Error(`Element with id #${elementId} not found.`);
   }
 
   const safeFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
+
+  // Clone into a temporary offscreen container with exact A4 width (794px) and no CSS transform
+  const wrapper = document.createElement("div");
+  wrapper.style.position = "fixed";
+  wrapper.style.left = "-99999px";
+  wrapper.style.top = "0";
+  wrapper.style.width = "794px";
+  wrapper.style.background = "#ffffff";
+  wrapper.style.zIndex = "-1";
+
+  const clone = sourceElement.cloneNode(true);
+  clone.style.transform = "none";
+  clone.style.width = "794px";
+  clone.style.minHeight = "1123px";
+  clone.style.margin = "0";
+  clone.style.boxShadow = "none";
+  wrapper.appendChild(clone);
+  document.body.appendChild(wrapper);
 
   const opt = {
     margin: [0, 0, 0, 0],
@@ -54,24 +69,26 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
     pagebreak: { mode: ["avoid-all", "css", "legacy"] }
   };
 
-  // Generate PDF Blob so we can both download immediately and upload to DB
-  const pdfBlob = await html2pdf().set(opt).from(element).outputPdf("blob");
+  try {
+    const pdfBlob = await html2pdf().set(opt).from(clone).outputPdf("blob");
 
-  // Trigger direct browser download to device
-  const blobUrl = URL.createObjectURL(pdfBlob);
-  const anchor = document.createElement("a");
-  anchor.href = blobUrl;
-  anchor.download = safeFileName;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+    const blobUrl = URL.createObjectURL(pdfBlob);
+    const anchor = document.createElement("a");
+    anchor.href = blobUrl;
+    anchor.download = safeFileName;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
-  const pdfBase64 = await blobToBase64(pdfBlob);
+    const pdfBase64 = await blobToBase64(pdfBlob);
 
-  return {
-    fileName: safeFileName,
-    pdfBase64,
-    fileSize: pdfBlob.size
-  };
+    return {
+      fileName: safeFileName,
+      pdfBase64,
+      fileSize: pdfBlob.size
+    };
+  } finally {
+    wrapper.remove();
+  }
 }

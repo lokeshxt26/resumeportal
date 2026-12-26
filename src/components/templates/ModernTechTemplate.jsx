@@ -45,7 +45,7 @@ export default function ModernTechTemplate({ data, themeColor, fontFamily, fontS
             {personalInfo.fullName || "Your Full Name"}
           </h1>
           <p className="text-base sm:text-lg font-semibold mt-1" style={{ color: themeColor }}>
-            {personalInfo.jobTitle || "Software Engineer / Tech Lead"}
+            {personalInfo.jobTitle || "Your Professional Title"}
           </p>
 
           {/* Social Links & Contact Badges */}

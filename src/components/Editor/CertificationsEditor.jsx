@@ -1,5 +1,5 @@
 import React from "react";
-import { Plus, Trash2, Award, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Award } from "lucide-react";
 
 export default function CertificationsEditor({ certifications = [], onChange }) {
   const addCert = () => {
@@ -25,14 +25,14 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          Add professional certifications, licenses, and credential links.
+          Add certifications, licenses, and credential verification URLs.
         </p>
         <button
           type="button"
           onClick={addCert}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
         >
           <Plus className="w-4 h-4" />
           Add Certification
@@ -40,13 +40,13 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
       </div>
 
       {certifications.length === 0 ? (
-        <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
-          <Award className="w-10 h-10 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-slate-600">No certifications added yet</p>
+        <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+          <Award className="w-9 h-9 text-slate-300 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-700">No certifications added</p>
           <button
             type="button"
             onClick={addCert}
-            className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold"
+            className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
           >
             <Plus className="w-4 h-4" /> Add Certification
           </button>
@@ -54,10 +54,10 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
       ) : (
         <div className="space-y-3">
           {certifications.map((cert) => (
-            <div key={cert.id} className="border border-slate-200 rounded-xl p-3.5 bg-white shadow-2xs space-y-3">
+            <div key={cert.id} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                  <Award className="w-3.5 h-3.5 text-indigo-600" />
+                <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-blue-600" />
                   Certificate Details
                 </span>
                 <button
@@ -78,8 +78,8 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     type="text"
                     value={cert.name || ""}
                     onChange={(e) => updateCert(cert.id, "name", e.target.value)}
-                    placeholder="e.g. AWS Solutions Architect Associate"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                    placeholder="Enter certificate name"
+                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                   />
                 </div>
 
@@ -91,8 +91,8 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     type="text"
                     value={cert.issuer || ""}
                     onChange={(e) => updateCert(cert.id, "issuer", e.target.value)}
-                    placeholder="e.g. Amazon Web Services (AWS)"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                    placeholder="Enter organization"
+                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                   />
                 </div>
 
@@ -104,21 +104,21 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     type="text"
                     value={cert.date || ""}
                     onChange={(e) => updateCert(cert.id, "date", e.target.value)}
-                    placeholder="e.g. 2023 or Nov 2023"
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                    placeholder="YYYY"
+                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Credential Verification URL
+                    Credential URL
                   </label>
                   <input
                     type="text"
                     value={cert.url || ""}
                     onChange={(e) => updateCert(cert.id, "url", e.target.value)}
-                    placeholder="https://credly.com/..."
-                    className="w-full px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden"
+                    placeholder="https://..."
+                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
                   />
                 </div>
               </div>

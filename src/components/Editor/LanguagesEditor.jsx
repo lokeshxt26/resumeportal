@@ -31,14 +31,14 @@ export default function LanguagesEditor({ languages = [], onChange }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          Specify languages you speak and your proficiency level.
+          Add languages you speak and your proficiency level.
         </p>
         <button
           type="button"
           onClick={addLanguage}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs transition"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition"
         >
           <Plus className="w-4 h-4" />
           Add Language
@@ -46,44 +46,47 @@ export default function LanguagesEditor({ languages = [], onChange }) {
       </div>
 
       {languages.length === 0 ? (
-        <div className="text-center py-6 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50">
+        <div className="text-center py-6 border border-dashed border-slate-300 rounded-xl bg-slate-50">
           <Globe className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
           <p className="text-xs text-slate-500">No languages added</p>
           <button
             type="button"
             onClick={addLanguage}
-            className="mt-2 text-xs font-bold text-indigo-600 hover:underline"
+            className="mt-2 text-xs font-semibold text-blue-600 hover:underline"
           >
             + Add Language
           </button>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {languages.map((lang) => (
-            <div key={lang.id} className="flex items-center gap-3 bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
+            <div key={lang.id} className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200">
               <input
                 type="text"
                 value={lang.name || ""}
                 onChange={(e) => updateLang(lang.id, "name", e.target.value)}
-                placeholder="e.g. English, Telugu, Hindi, Spanish"
-                className="flex-1 px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-indigo-500"
+                placeholder="Language name"
+                className="flex-1 px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
               />
-              <select
-                value={lang.proficiency || ""}
-                onChange={(e) => updateLang(lang.id, "proficiency", e.target.value)}
-                className="px-2.5 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-indigo-500 bg-white"
-              >
-                {proficiencyLevels.map((lvl) => (
-                  <option key={lvl} value={lvl}>{lvl}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={() => removeLanguage(lang.id)}
-                className="text-slate-400 hover:text-red-600 p-1 rounded"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <select
+                  value={lang.proficiency || ""}
+                  onChange={(e) => updateLang(lang.id, "proficiency", e.target.value)}
+                  className="flex-1 sm:flex-none px-2.5 py-2 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
+                >
+                  {proficiencyLevels.map((lvl) => (
+                    <option key={lvl} value={lvl}>{lvl}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => removeLanguage(lang.id)}
+                  className="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition"
+                  title="Remove language"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
