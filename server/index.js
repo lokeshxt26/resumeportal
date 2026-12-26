@@ -22,7 +22,7 @@ app.use(
     credentials: true
   })
 );
-app.use(express.json({ limit: "25mb" }));
+app.use(express.json({ limit: "50mb" }));
 
 /**
  * Auth middleware: extracts Bearer token (or ?token= for PDF view/download links)
@@ -518,6 +518,18 @@ app.delete("/api/pdfs/:id", authenticateToken, async (req, res) => {
 // Explicit 404 JSON handler for unknown /api routes
 app.use("/api", (req, res) => {
   res.status(404).json({ error: `API endpoint not found: ${req.method} ${req.originalUrl}` });
+});
+
+// Global Express JSON error handler (prevents raw HTML 500/413 responses)
+app.use((err, req, res, next) => {
+  console.error("Unhandled server error:", err);
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "Uploaded file or PDF is too large (max 50 MB)." });
+  }
+  if (err instanceof SyntaxError && err.status === 400 && "body" in err) {
+    return res.status(400).json({ error: "Invalid JSON request payload." });
+  }
+  res.status(err.status || 500).json({ error: err.message || "Internal server error." });
 });
 
 // Serve production frontend build if available
