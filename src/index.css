@@ -6,9 +6,17 @@
   * {
     box-sizing: border-box;
   }
+  html {
+    color-scheme: light;
+  }
   html, body {
     @apply bg-slate-50 text-slate-900 antialiased overflow-x-hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+  textarea,
+  select {
+    @apply bg-white text-slate-900 placeholder:text-slate-400;
   }
 }
 

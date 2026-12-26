@@ -1,4 +1,4 @@
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useLayoutEffect } from "react";
 import {
   ZoomIn, ZoomOut, RotateCcw, Download, Printer,
   Eye, Loader2
@@ -27,8 +27,8 @@ export default function ResumePreview({
   const selectedTemplate = RESUME_TEMPLATES.find((t) => t.id === selectedTemplateId) || RESUME_TEMPLATES[0];
   const TemplateComponent = selectedTemplate.component;
 
-  // Responsive auto-fit scaling for mobile, tablet, and narrow split panes
-  useEffect(() => {
+  // Responsive auto-fit scaling before first paint for mobile, tablet, and split panes
+  useLayoutEffect(() => {
     const updateScale = () => {
       if (!containerRef.current) return;
       const availableWidth = containerRef.current.clientWidth - 24;
