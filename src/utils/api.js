@@ -1,4 +1,5 @@
 import { localDbFallback } from "./localDbFallback";
+import { isSupabaseConfigured, supabaseApi } from "./supabaseClient";
 
 const TOKEN_KEY = "resumify_jwt_token";
 
@@ -17,7 +18,6 @@ export function setToken(token) {
 async function apiFetch(path, options = {}, fallbackFn = null) {
   const token = getToken();
 
-  // If user is on a local fallback session, keep using local fallback consistently
   if (token.startsWith("local-") && fallbackFn) {
     return fallbackFn();
   }
@@ -41,7 +41,6 @@ async function apiFetch(path, options = {}, fallbackFn = null) {
     throw networkErr;
   }
 
-  // If static hosting / preview without backend returns 404/502/503, gracefully use local DB fallback
   if ((res.status === 404 || res.status === 502 || res.status === 503 || res.status === 504) && fallbackFn) {
     return fallbackFn();
   }
@@ -57,82 +56,150 @@ async function apiFetch(path, options = {}, fallbackFn = null) {
 
 export const api = {
   checkHealth: async () => {
+    if (isSupabaseConfigured()) {
+      return {
+        ok: true,
+        mode: "cloud-supabase",
+        label: "Cloud Database (Supabase Postgres)",
+        lanUrls: []
+      };
+    }
+
     try {
       const res = await fetch("/api/health");
-      if (!res.ok) return { ok: false, mode: "local" };
+      if (!res.ok) return { ok: false, mode: "local", label: "Browser Storage Mode", lanUrls: [] };
       const data = await res.json();
-      return { ok: data.status === "ok", mode: "sqlite" };
+      return {
+        ok: data.status === "ok",
+        mode: "sqlite",
+        label: "Server SQLite Database",
+        usersCount: data.usersCount || 0,
+        lanUrls: data.lanUrls || []
+      };
     } catch {
-      return { ok: false, mode: "local" };
+      return { ok: false, mode: "local", label: "Browser Storage Mode", lanUrls: [] };
     }
   },
 
   // Auth
-  register: (payload) =>
-    apiFetch(
+  register: (payload) => {
+    if (isSupabaseConfigured()) return supabaseApi.register(payload);
+    return apiFetch(
       "/api/auth/register",
       { method: "POST", body: JSON.stringify(payload) },
       () => localDbFallback.register(payload)
-    ),
-  login: (payload) =>
-    apiFetch(
+    );
+  },
+
+  login: (payload) => {
+    if (isSupabaseConfigured()) return supabaseApi.login(payload);
+    return apiFetch(
       "/api/auth/login",
       { method: "POST", body: JSON.stringify(payload) },
       () => localDbFallback.login(payload)
-    ),
-  demoLogin: () =>
-    apiFetch(
+    );
+  },
+
+  demoLogin: () => {
+    if (isSupabaseConfigured()) {
+      return supabaseApi.login({
+        email: "karthik.verma@example.com",
+        password: "demo1234"
+      }).catch(() =>
+        supabaseApi.register({
+          name: "Karthik Verma",
+          email: "karthik.verma@example.com",
+          password: "demo1234"
+        })
+      );
+    }
+    return apiFetch(
       "/api/auth/demo",
       { method: "POST" },
       () => localDbFallback.demoLogin()
-    ),
-  getMe: () =>
-    apiFetch("/api/auth/me", {}, () => localDbFallback.getMe()),
+    );
+  },
+
+  getMe: () => {
+    if (isSupabaseConfigured()) return supabaseApi.getMe();
+    return apiFetch("/api/auth/me", {}, () => localDbFallback.getMe());
+  },
+
+  logout: async () => {
+    if (isSupabaseConfigured()) await supabaseApi.logout();
+    setToken("");
+  },
 
   // Resumes CRUD
-  listResumes: () =>
-    apiFetch("/api/resumes", {}, () => localDbFallback.listResumes()),
-  createResume: (payload) =>
-    apiFetch(
+  listResumes: () => {
+    if (isSupabaseConfigured()) return supabaseApi.listResumes();
+    return apiFetch("/api/resumes", {}, () => localDbFallback.listResumes());
+  },
+
+  createResume: (payload) => {
+    if (isSupabaseConfigured()) return supabaseApi.createResume(payload);
+    return apiFetch(
       "/api/resumes",
       { method: "POST", body: JSON.stringify(payload) },
       () => localDbFallback.createResume(payload)
-    ),
-  updateResume: (id, payload) =>
-    apiFetch(
+    );
+  },
+
+  updateResume: (id, payload) => {
+    if (isSupabaseConfigured()) return supabaseApi.updateResume(id, payload);
+    return apiFetch(
       `/api/resumes/${id}`,
       { method: "PUT", body: JSON.stringify(payload) },
       () => localDbFallback.updateResume(id, payload)
-    ),
-  duplicateResume: (id) =>
-    apiFetch(
+    );
+  },
+
+  duplicateResume: (id) => {
+    if (isSupabaseConfigured()) return supabaseApi.duplicateResume(id);
+    return apiFetch(
       `/api/resumes/${id}/duplicate`,
       { method: "POST" },
       () => localDbFallback.duplicateResume(id)
-    ),
-  deleteResume: (id) =>
-    apiFetch(
+    );
+  },
+
+  deleteResume: (id) => {
+    if (isSupabaseConfigured()) return supabaseApi.deleteResume(id);
+    return apiFetch(
       `/api/resumes/${id}`,
       { method: "DELETE" },
       () => localDbFallback.deleteResume(id)
-    ),
+    );
+  },
 
   // Stored PDFs Vault
-  listPdfs: () =>
-    apiFetch("/api/pdfs", {}, () => localDbFallback.listPdfs()),
-  savePdf: (payload) =>
-    apiFetch(
+  listPdfs: () => {
+    if (isSupabaseConfigured()) return supabaseApi.listPdfs();
+    return apiFetch("/api/pdfs", {}, () => localDbFallback.listPdfs());
+  },
+
+  savePdf: (payload) => {
+    if (isSupabaseConfigured()) return supabaseApi.savePdf(payload);
+    return apiFetch(
       "/api/pdfs",
       { method: "POST", body: JSON.stringify(payload) },
       () => localDbFallback.savePdf(payload)
-    ),
-  deletePdf: (id) =>
-    apiFetch(
+    );
+  },
+
+  deletePdf: (id) => {
+    if (isSupabaseConfigured()) return supabaseApi.deletePdf(id);
+    return apiFetch(
       `/api/pdfs/${id}`,
       { method: "DELETE" },
       () => localDbFallback.deletePdf(id)
-    ),
-  getPdfFileUrl: (id, download = false) => {
+    );
+  },
+
+  getPdfFileUrl: async (id, download = false) => {
+    if (isSupabaseConfigured()) {
+      return supabaseApi.getPdfBlobUrl(id);
+    }
     const token = getToken();
     if (token.startsWith("local-")) {
       return localDbFallback.getLocalPdfBlobUrl(id);

@@ -12,9 +12,9 @@ import confetti from "canvas-confetti";
 import { Edit3, Eye, Info, CheckCircle2, Loader2, FileText } from "lucide-react";
 
 export default function App() {
-  // Authentication State (Strictly gated!)
   const [currentUser, setCurrentUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
+  const [dbHealth, setDbHealth] = useState(null);
 
   // Navigation View: 'studio' | 'dashboard' | 'pdfs'
   const [activeView, setActiveView] = useState("studio");
@@ -26,29 +26,29 @@ export default function App() {
 
   // Active Editor State
   const [resumeData, setResumeData] = useState(emptyResumeData);
-  const [activeTitle, setActiveTitle] = useState("My Professional Resume");
-  const [selectedTemplateId, setSelectedTemplateId] = useState("luxe-gradient");
-  const [themeColor, setThemeColor] = useState("#4f46e5");
+  const [activeTitle, setActiveTitle] = useState("Executive Resume");
+  const [selectedTemplateId, setSelectedTemplateId] = useState("corporate");
+  const [themeColor, setThemeColor] = useState("#1b365d");
   const [fontFamily, setFontFamily] = useState("'Inter', sans-serif");
   const [fontSize, setFontSize] = useState(13);
 
   // UI & Sync States
-  const [syncStatus, setSyncStatus] = useState("saved"); // 'saved' | 'saving' | 'error'
+  const [syncStatus, setSyncStatus] = useState("saved");
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [mobileView, setMobileView] = useState("editor");
   const [showPrintHint, setShowPrintHint] = useState(false);
   const [vaultToast, setVaultToast] = useState("");
 
-  // Track skip-sync on initial load/switch so we don't fire redundant PUT immediately
   const skipNextSyncRef = useRef(true);
 
-  // Load user session & data from backend SQLite DB
   const loadAccountData = async () => {
-    const [resumesRes, pdfsRes] = await Promise.all([
+    const [resumesRes, pdfsRes, healthRes] = await Promise.all([
       api.listResumes(),
-      api.listPdfs()
+      api.listPdfs(),
+      api.checkHealth()
     ]);
 
+    setDbHealth(healthRes);
     const loadedResumes = resumesRes.resumes || [];
     const loadedPdfs = pdfsRes.pdfs || [];
     setResumesList(loadedResumes);
@@ -65,13 +65,12 @@ export default function App() {
     setActiveResumeId(resume.id);
     setActiveTitle(resume.title || "Untitled Resume");
     setResumeData(resume.data || emptyResumeData);
-    setSelectedTemplateId(resume.templateId || "luxe-gradient");
-    setThemeColor(resume.themeColor || "#4f46e5");
+    setSelectedTemplateId(resume.templateId || "corporate");
+    setThemeColor(resume.themeColor || "#1b365d");
     setFontFamily(resume.fontFamily || "'Inter', sans-serif");
     setFontSize(resume.fontSize || 13);
   };
 
-  // Verify existing JWT session on mount
   useEffect(() => {
     const initAuth = async () => {
       const token = getToken();
@@ -95,7 +94,6 @@ export default function App() {
     initAuth();
   }, []);
 
-  // Authenticated handler from AuthGatePage
   const handleAuthenticated = async (user) => {
     setCurrentUser(user);
     setAuthChecking(true);
@@ -107,15 +105,15 @@ export default function App() {
     }
   };
 
-  const handleLogout = () => {
-    setToken("");
+  const handleLogout = async () => {
+    await api.logout();
     setCurrentUser(null);
     setResumesList([]);
     setPdfsList([]);
     setActiveResumeId(null);
   };
 
-  // Auto-save active resume changes to SQLite DB (debounced 500ms)
+  // Auto-save active resume changes to DB (debounced 500ms)
   useEffect(() => {
     if (!currentUser || !activeResumeId) return;
 
@@ -149,7 +147,6 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [resumeData, activeTitle, selectedTemplateId, themeColor, fontFamily, fontSize, activeResumeId, currentUser]);
 
-  // Dashboard / Studio Handlers
   const handleOpenResume = (id) => {
     const target = resumesList.find((r) => r.id === id);
     if (target) {
@@ -186,17 +183,14 @@ export default function App() {
     setPdfsList((prev) => prev.filter((p) => p.id !== id));
   };
 
-  // Direct PDF Download + Store PDF Binary in SQLite Database
   const handleDirectDownload = async () => {
     setIsGeneratingPDF(true);
     const candidateName = resumeData?.personalInfo?.fullName || activeTitle || "Resume";
     const fileName = `${candidateName.replace(/\s+/g, "_")}_Resume.pdf`;
 
     try {
-      // 1. Generate & download PDF directly to device
       const { pdfBase64 } = await downloadDirectPDF("resume-printable-area", fileName);
 
-      // 2. Store the generated PDF permanently in SQLite Database
       const savedRes = await api.savePdf({
         resumeId: activeResumeId,
         title: activeTitle,
@@ -207,13 +201,13 @@ export default function App() {
 
       if (savedRes?.pdf) {
         setPdfsList((prev) => [savedRes.pdf, ...prev]);
-        setVaultToast(`"${fileName}" downloaded & saved to your PDF Vault!`);
+        setVaultToast(`"${fileName}" downloaded & archived in PDF Vault.`);
         setTimeout(() => setVaultToast(""), 4500);
       }
 
       confetti({
-        particleCount: 110,
-        spread: 85,
+        particleCount: 80,
+        spread: 70,
         origin: { y: 0.6 }
       });
     } catch (err) {
@@ -232,29 +226,26 @@ export default function App() {
     }, 400);
   };
 
-  // Loading Splash Screen while checking Auth Session
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center gap-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-500 flex items-center justify-center shadow-xl animate-pulse">
-          <FileText className="w-6 h-6 text-white" />
+      <div className="min-h-screen bg-[#132238] text-[#FAF9F6] flex flex-col items-center justify-center gap-4">
+        <div className="w-12 h-12 rounded-xl bg-[#1B365D] border border-[#B5943C]/60 flex items-center justify-center shadow-lg">
+          <FileText className="w-6 h-6 text-[#F5EEDB]" />
         </div>
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-          <Loader2 className="w-4 h-4 animate-spin text-indigo-400" />
-          <span>Connecting to Resumify Database...</span>
+        <div className="flex items-center gap-2 text-sm font-medium text-stone-300">
+          <Loader2 className="w-4 h-4 animate-spin text-[#B5943C]" />
+          <span className="font-editorial tracking-wide">Opening Resumify Atelier...</span>
         </div>
       </div>
     );
   }
 
-  // Strict Auth Gate: User must sign in before accessing resume builder
   if (!currentUser) {
     return <AuthGatePage onAuthenticated={handleAuthenticated} />;
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-800">
-      {/* Top Studio Command Bar */}
+    <div className="min-h-screen flex flex-col bg-[#F7F5F0] text-stone-900">
       <Navbar
         activeView={activeView}
         setActiveView={setActiveView}
@@ -275,20 +266,19 @@ export default function App() {
         onDirectDownload={handleDirectDownload}
         isGeneratingPDF={isGeneratingPDF}
         syncStatus={syncStatus}
+        dbHealth={dbHealth}
       />
 
-      {/* VIEW 1: RESUME STUDIO (EDITOR + LIVE PREVIEW) */}
       {activeView === "studio" && (
         <>
-          {/* Mobile Toggle Bar */}
-          <div className="no-print lg:hidden flex border-b border-slate-200 bg-white p-2 justify-center gap-2">
+          <div className="no-print lg:hidden flex border-b border-stone-200 bg-[#FAF9F6] p-2 justify-center gap-2">
             <button
               type="button"
               onClick={() => setMobileView("editor")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
                 mobileView === "editor"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-700"
+                  ? "bg-[#1B365D] text-white shadow-xs"
+                  : "bg-stone-200/70 text-stone-700"
               }`}
             >
               <Edit3 className="w-4 h-4" />
@@ -298,14 +288,14 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileView("preview")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition ${
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
                 mobileView === "preview"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "bg-slate-100 text-slate-700"
+                  ? "bg-[#1B365D] text-white shadow-xs"
+                  : "bg-stone-200/70 text-stone-700"
               }`}
             >
               <Eye className="w-4 h-4" />
-              <span>Live Preview</span>
+              <span>Preview</span>
             </button>
           </div>
 
@@ -341,7 +331,6 @@ export default function App() {
         </>
       )}
 
-      {/* VIEW 2: MY RESUMES DASHBOARD */}
       {activeView === "dashboard" && (
         <main className="flex-1 overflow-y-auto">
           <DashboardView
@@ -358,7 +347,6 @@ export default function App() {
         </main>
       )}
 
-      {/* VIEW 3: STORED PDF VAULT */}
       {activeView === "pdfs" && (
         <main className="flex-1 overflow-y-auto">
           <PDFVaultView
@@ -369,25 +357,23 @@ export default function App() {
         </main>
       )}
 
-      {/* Vault Saved Confirmation Toast */}
       {vaultToast && (
-        <div className="no-print fixed bottom-6 right-6 max-w-sm bg-emerald-950 text-white p-4 rounded-2xl shadow-2xl border border-emerald-500/40 flex items-start gap-3 z-50">
+        <div className="no-print fixed bottom-6 right-6 max-w-sm bg-[#132238] text-[#FAF9F6] p-4 rounded-xl shadow-2xl border border-[#B5943C]/60 flex items-start gap-3 z-50">
           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-xs">
-            <p className="font-bold text-white">Saved to Device & PDF Vault!</p>
-            <p className="text-emerald-200 mt-0.5">{vaultToast}</p>
+            <p className="font-bold text-white">Downloaded & Archived</p>
+            <p className="text-stone-300 mt-0.5">{vaultToast}</p>
           </div>
         </div>
       )}
 
-      {/* Print Hint Toast */}
       {showPrintHint && (
-        <div className="no-print fixed bottom-6 left-6 max-w-sm bg-slate-900 text-white p-4 rounded-xl shadow-2xl border border-slate-700 flex items-start gap-3 z-50">
-          <Info className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
+        <div className="no-print fixed bottom-6 left-6 max-w-sm bg-[#132238] text-white p-4 rounded-xl shadow-2xl border border-stone-700 flex items-start gap-3 z-50">
+          <Info className="w-5 h-5 text-[#B5943C] shrink-0 mt-0.5" />
           <div className="text-xs">
-            <p className="font-bold text-white">Opening Print Options...</p>
-            <p className="text-slate-300 mt-1">
-              Check <b>"Background graphics"</b> to preserve colors.
+            <p className="font-bold text-white">Opening Print Dialog...</p>
+            <p className="text-stone-300 mt-1">
+              Enable <b>"Background graphics"</b> to preserve accent styling.
             </p>
           </div>
         </div>

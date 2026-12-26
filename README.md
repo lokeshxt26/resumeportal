@@ -1,56 +1,34 @@
-# Resumify - Full-Stack ATS Resume Portal & PDF Vault
-> **ఫుల్-స్టాక్ రెస్యూమ్ బిల్డర్ & PDF వాల్ట్ వెబ్ అప్లికేషన్ (SQLite Database + Auth Gate + PDF Storage)**
+# Resumify — Executive Resume Atelier & Vault
+> **క్లాసిక్ ఎగ్జిక్యూటివ్ రెస్యూమ్ అటెలియర్ & క్రాస్-డివైస్ PDF వాల్ట్**
 
-A complete full-stack Resume Builder & Portfolio Portal built with **React 19, Vite, Tailwind CSS, Express.js, and SQLite (`sql.js`)**.
-
----
-
-## ✨ Key Features / ముఖ్య ఫీచర్లు
-
-1. **Mandatory Login Gate (లాగిన్ అయితేనే రెస్యూమ్ ఎడిట్ చేసే సదుపాయం)**:
-   - Users must sign in or create an account before accessing the Resume Studio, Dashboard, or PDF Vault.
-   - Passwords are securely hashed (`bcryptjs`) and stored in the SQLite database (`server/resumify.db`) with JWT authentication.
-   - Includes a 1-click **Quick Demo Account Login** for instant testing.
-
-2. **Persistent SQLite Database (`server/resumify.db`)**:
-   - **Users Table**: Stores registered user credentials, names, emails, and avatars.
-   - **Resumes Table**: Auto-saves every resume edit, template selection, theme color, font, and title in real time per user account.
-   - **Stored PDFs Vault (`saved_pdfs` Table)**: Stores generated PDF binaries directly in SQLite so users can preview, re-download, or delete their past resume PDFs anytime.
-
-3. **Direct Device PDF Download + Auto-Archive**:
-   - Clicking **Download PDF** generates an A4 PDF directly to your device (`html2pdf.js`) **AND** uploads a copy to your personal **PDF Vault** in the database.
-
-4. **7 Impressive Company-Standard Templates**:
-   - 🌈 **Luxe Gradient Pro**: Gradient banner header with geometric shapes and modern cards.
-   - 🌌 **Executive Midnight**: High-contrast dark slate header with gold/sapphire accents.
-   - 🏢 **Corporate Executive**: FAANG & Fortune 500 ATS-compliant standard layout.
-   - 💻 **Modern Tech / Developer**: Engineering design with skill badges and clickable repo/demo links.
-   - 🎨 **Creative 2-Column**: Two-column split layout with profile photo sidebar.
-   - 🖋️ **Minimalist Elite**: Clean editorial typography with generous whitespace.
-   - 📄 **Compact 1-Pager**: High-density 1-page layout.
-
-5. **Clickable Links & Profile Photo Upload**:
-   - Live clickable **LinkedIn, GitHub, Instagram, Portfolio, and Project Demo** links.
-   - Profile picture upload with visibility toggle.
+A classic, refined full-stack Resume Builder & PDF Archive built with **React 19, Vite, Tailwind CSS, Express.js, SQLite, and Supabase Cloud Database support**.
 
 ---
 
-## 🚀 How to Run the Full-Stack App
+## ✨ Key Features
 
-### 1. Install Dependencies
+1. **Classic Executive Editorial Interface**:
+   - Warm ivory canvas (`#F7F5F0`), deep navy headers (`#132238`), burnished brass accents (`#B5943C`), and `Playfair Display` + `Inter` typography.
+2. **Cross-Device Login & Persistence (Mobile + Laptop)**:
+   - **Built-in Durable SQLite Server (`server/db.js`)**: Stores user accounts (`users`), resumes (`resumes`), and generated PDFs (`saved_pdfs`) in a durable location (`~/.resumify-data/resumify.db`) so accounts persist even if the project folder is updated.
+   - **Mobile Access on Wi-Fi**: Running `npm run dev` exposes your LAN URL (displayed right on the login screen & account menu) so any mobile phone on the same Wi-Fi logs into the exact same database.
+   - **Global Cloud Database (Supabase)**: Add `VITE_SUPABASE_URL` & `VITE_SUPABASE_ANON_KEY` in `.env` (or via the **Cloud Setup** modal on the login page) and run `supabase/schema.sql` once to sync accounts, resumes, and PDFs globally across any mobile or laptop anywhere in the world!
+   - **Deploy Anywhere (`render.yaml`)**: Deploy directly to Render / Railway as a single full-stack Node service.
+3. **Mandatory Account Gate & Stored PDF Vault**:
+   - Users must sign in or create an account before accessing the studio.
+   - Every downloaded PDF is saved both to your device and archived in your account's **PDF Vault**.
+4. **7 Executive & Technical Resume Templates**:
+   - Corporate Executive, Luxe Gradient Pro, Executive Midnight, Modern Tech / Dev, Creative 2-Column, Minimalist Elite, and Compact 1-Pager.
+
+---
+
+## 🚀 Quick Start
+
 ```bash
 npm install
-```
-
-### 2. Run Frontend + Backend Server Together
-```bash
 npm run dev
 ```
-- **Frontend**: `http://localhost:5173`
-- **Backend API + SQLite DB**: `http://localhost:5050`
 
-### 3. Production Build & Start
-```bash
-npm run build
-npm run start
-```
+- **Laptop**: `http://localhost:5173`
+- **Mobile (same Wi-Fi)**: Use the `Mobile Wi-Fi URL` shown on the login screen (e.g. `http://192.168.x.x:5173`).
+- **Global Cloud Sync**: Copy `.env.example` or enter your Supabase URL & Anon Key in **Cloud Setup**.

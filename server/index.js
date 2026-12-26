@@ -4,8 +4,9 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import path from "path";
 import fs from "fs";
+import os from "os";
 import { fileURLToPath } from "url";
-import { getDb, queryAll, queryOne, execute } from "./db.js";
+import { getDb, getDbPath, queryAll, queryOne, execute } from "./db.js";
 import { initialResumeData, emptyResumeData } from "../src/data/initialData.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -92,11 +93,31 @@ function formatResumeRow(row) {
 }
 
 // ==========================================
-// HEALTH CHECK
+// HEALTH CHECK & LAN DISCOVERY FOR MOBILE
 // ==========================================
+function getLanAddresses() {
+  const nets = os.networkInterfaces();
+  const ips = [];
+  for (const name of Object.keys(nets)) {
+    for (const net of nets[name] || []) {
+      if (net.family === "IPv4" && !net.internal) {
+        ips.push(net.address);
+      }
+    }
+  }
+  return ips;
+}
+
 app.get("/api/health", async (req, res) => {
-  await getDb();
-  res.json({ status: "ok", database: "sqlite-connected" });
+  const db = await getDb();
+  const usersCount = queryOne(db, "SELECT COUNT(*) as count FROM users")?.count || 0;
+  res.json({
+    status: "ok",
+    database: "sqlite-connected",
+    dbPath: getDbPath(),
+    usersCount,
+    lanUrls: getLanAddresses().map((ip) => `http://${ip}:5173`)
+  });
 });
 
 // ==========================================

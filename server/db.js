@@ -1,11 +1,15 @@
 import initSqlJs from "sql.js";
 import fs from "fs";
 import path from "path";
+import os from "os";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DB_PATH = path.join(__dirname, "resumify.db");
+
+// Store SQLite DB in a durable home folder (or DB_PATH env var) so project folder updates never wipe accounts
+const DEFAULT_DB_DIR = path.join(os.homedir(), ".resumify-data");
+const DB_PATH = process.env.DB_PATH || path.join(DEFAULT_DB_DIR, "resumify.db");
 
 let dbInstance = null;
 
@@ -14,6 +18,17 @@ let dbInstance = null;
  */
 export async function getDb() {
   if (dbInstance) return dbInstance;
+
+  const dbDir = path.dirname(DB_PATH);
+  if (!fs.existsSync(dbDir)) {
+    fs.mkdirSync(dbDir, { recursive: true });
+  }
+
+  // Migrate legacy local server/resumify.db if present and durable DB doesn't exist yet
+  const legacyPath = path.join(__dirname, "resumify.db");
+  if (!fs.existsSync(DB_PATH) && fs.existsSync(legacyPath)) {
+    fs.copyFileSync(legacyPath, DB_PATH);
+  }
 
   const SQL = await initSqlJs();
 
@@ -40,8 +55,8 @@ export async function getDb() {
       id TEXT PRIMARY KEY,
       user_id TEXT NOT NULL,
       title TEXT NOT NULL,
-      template_id TEXT NOT NULL DEFAULT 'luxe-gradient',
-      theme_color TEXT NOT NULL DEFAULT '#4f46e5',
+      template_id TEXT NOT NULL DEFAULT 'corporate',
+      theme_color TEXT NOT NULL DEFAULT '#1b365d',
       font_family TEXT NOT NULL DEFAULT '''Inter'', sans-serif',
       font_size INTEGER NOT NULL DEFAULT 13,
       data_json TEXT NOT NULL,
@@ -67,8 +82,12 @@ export async function getDb() {
   return dbInstance;
 }
 
+export function getDbPath() {
+  return DB_PATH;
+}
+
 /**
- * Writes the in-memory SQLite database buffer to disk at server/resumify.db.
+ * Writes the in-memory SQLite database buffer to disk.
  */
 export function persistDb() {
   if (!dbInstance) return;

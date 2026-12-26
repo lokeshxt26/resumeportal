@@ -10,21 +10,26 @@ export default {
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
         serif: ['Merriweather', 'serif'],
+        editorial: ['"Playfair Display"', 'Georgia', 'serif'],
         display: ['Poppins', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
       colors: {
-        brand: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
-          400: '#818cf8',
-          500: '#6366f1',
-          600: '#4f46e5',
-          700: '#4338ca',
-          800: '#3730a3',
-          900: '#312e81',
+        navy: {
+          950: '#0D1829',
+          900: '#132238',
+          800: '#1B365D',
+          700: '#264B7F',
+        },
+        brass: {
+          600: '#9A7B2C',
+          500: '#B5943C',
+          100: '#F5EEDB',
+        },
+        ivory: {
+          50: '#FAF9F6',
+          100: '#F7F5F0',
+          200: '#EAE6DF',
         }
       }
     },

@@ -61,14 +61,14 @@ export const RESUME_TEMPLATES = [
 ];
 
 export const COLOR_THEMES = [
+  { name: "Classic Navy", value: "#1b365d", bg: "bg-[#1b365d]" },
+  { name: "Burnished Brass", value: "#9a7b2c", bg: "bg-[#9a7b2c]" },
   { name: "Tech Indigo", value: "#4f46e5", bg: "bg-indigo-600" },
-  { name: "Navy Blue", value: "#1e3a8a", bg: "bg-blue-900" },
-  { name: "Emerald Green", value: "#059669", bg: "bg-emerald-600" },
+  { name: "Forest Emerald", value: "#059669", bg: "bg-emerald-600" },
   { name: "Slate Charcoal", value: "#334155", bg: "bg-slate-700" },
-  { name: "Ruby Crimson", value: "#b91c1c", bg: "bg-red-700" },
+  { name: "Burgundy Red", value: "#881337", bg: "bg-rose-900" },
   { name: "Royal Purple", value: "#7c3aed", bg: "bg-purple-600" },
   { name: "Modern Teal", value: "#0d9488", bg: "bg-teal-600" },
-  { name: "Amber Gold", value: "#d97706", bg: "bg-amber-600" },
   { name: "Jet Black", value: "#09090b", bg: "bg-zinc-950" }
 ];
 
