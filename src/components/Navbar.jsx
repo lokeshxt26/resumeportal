@@ -83,11 +83,11 @@ export default function Navbar({
           </button>
 
           {/* Desktop View Tabs */}
-          <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-lg gap-1">
+          <nav className="hidden md:flex items-center bg-slate-100 p-1 rounded-lg gap-1 shrink-0">
             <button
               type="button"
               onClick={() => setActiveView("studio")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition ${
                 activeView === "studio"
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -100,7 +100,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setActiveView("dashboard")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition ${
                 activeView === "dashboard"
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -116,7 +116,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => setActiveView("pdfs")}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition ${
+              className={`flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap transition ${
                 activeView === "pdfs"
                   ? "bg-white text-slate-900 shadow-xs"
                   : "text-slate-600 hover:text-slate-900"
@@ -130,9 +130,9 @@ export default function Navbar({
             </button>
           </nav>
 
-          {/* Active Resume Title (Desktop) */}
+          {/* Active Resume Title (Wide Desktop) */}
           {activeView === "studio" && (
-            <div className="hidden xl:flex items-center pl-3 border-l border-slate-200 min-w-0">
+            <div className="hidden 2xl:flex items-center pl-3 border-l border-slate-200 min-w-0">
               {isEditingTitle ? (
                 <input
                   type="text"
@@ -287,12 +287,12 @@ export default function Navbar({
               </div>
 
               {/* Font Selector */}
-              <div className="hidden lg:flex items-center gap-1 border border-slate-300 rounded-lg px-2 py-1 bg-white text-xs">
+              <div className="hidden xl:flex items-center gap-1 border border-slate-300 rounded-lg px-2 py-1 bg-white text-xs">
                 <Type className="w-3.5 h-3.5 text-slate-400" />
                 <select
                   value={fontFamily}
                   onChange={(e) => setFontFamily(e.target.value)}
-                  className="text-xs bg-white text-slate-700 outline-hidden font-medium cursor-pointer"
+                  className="text-xs bg-white text-slate-700 outline-hidden font-medium cursor-pointer max-w-[115px]"
                 >
                   {FONT_OPTIONS.map((f) => (
                     <option key={f.value} value={f.value}>{f.name}</option>
@@ -308,7 +308,7 @@ export default function Navbar({
                 title="Save changes to your account"
               >
                 <Save className="w-3.5 h-3.5 text-slate-600" />
-                <span className="hidden xl:inline">Save</span>
+                <span className="hidden 2xl:inline">Save</span>
               </button>
 
               {/* Clear & Import */}
