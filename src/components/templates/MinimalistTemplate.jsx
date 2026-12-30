@@ -1,123 +1,111 @@
 import React from "react";
-import { 
-  Mail, Phone, MapPin, Globe, 
-  ExternalLink, Calendar 
-} from "lucide-react";
+import { Mail, Phone, MapPin, Globe, ExternalLink } from "lucide-react";
 import { LinkedinIcon, GithubIcon, InstagramIcon } from "../icons/SocialIcons";
-import { normalizeUrl, cleanDisplayUrl, formatDate } from "../../utils/helpers";
+import { cleanDisplayUrl, formatDate, normalizeUrl } from "../../utils/helpers";
+import { extractResumeFields } from "./resumeHelpers";
 
-export default function MinimalistTemplate({ data, themeColor, fontFamily, fontSize }) {
+export default function MinimalistTemplate({ data, themeColor, fontFamily, fontSize, pageCount = 1 }) {
   const {
-    personalInfo,
-    summary,
-    experiences,
-    education,
-    skills,
-    projects,
-    certifications,
-    languages,
-    customSections
-  } = data;
+    personalInfo, careerObjective, summary, experiences, education,
+    technicalSkills, softSkills, skills, projects, certifications,
+    languages, achievements, hobbies, customSections, links
+  } = extractResumeFields(data);
 
-  const linkedinUrl = normalizeUrl(personalInfo.linkedin, "linkedin");
-  const githubUrl = normalizeUrl(personalInfo.github, "github");
-  const instagramUrl = normalizeUrl(personalInfo.instagram, "instagram");
-  const websiteUrl = normalizeUrl(personalInfo.website, "website");
+  const hasAnySkills = technicalSkills.length > 0 || softSkills.length > 0 || skills.length > 0;
+  const paddingCls = pageCount === 1 ? "p-7 sm:p-9" : "p-8 sm:p-11";
 
   return (
-    <div 
-      className="w-full bg-white text-stone-900 p-8 sm:p-12 leading-relaxed"
+    <div
+      className={`w-full bg-white text-stone-900 ${paddingCls} leading-relaxed`}
       style={{ fontFamily, fontSize: `${fontSize}px` }}
     >
-      {/* Top Header */}
-      <div className="pb-6 border-b border-stone-200">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-light tracking-wide text-stone-900">
-              {personalInfo.fullName || "Your Name"}
-            </h1>
-            <p className="text-sm font-medium tracking-widest uppercase mt-1" style={{ color: themeColor }}>
-              {personalInfo.jobTitle || "Professional Title"}
-            </p>
-          </div>
+      {/* Clean Minimalist Centered Header */}
+      <div className="border-b border-stone-200 pb-5 text-center">
+        {personalInfo.showPhoto && personalInfo.photoUrl && (
+          <img
+            src={personalInfo.photoUrl}
+            alt={personalInfo.fullName || "Profile"}
+            className="w-20 h-20 rounded-full object-cover mx-auto mb-3 border border-stone-300"
+          />
+        )}
+        <h1 className="text-3xl font-light tracking-tight text-stone-900">
+          {personalInfo.fullName || "Your Full Name"}
+        </h1>
+        {personalInfo.jobTitle && (
+          <p className="text-sm uppercase tracking-widest mt-1 font-medium" style={{ color: themeColor }}>
+            {personalInfo.jobTitle}
+          </p>
+        )}
 
-          {personalInfo.showPhoto && personalInfo.photoUrl && (
-            <img 
-              src={personalInfo.photoUrl} 
-              alt={personalInfo.fullName}
-              className="w-20 h-20 rounded-full object-cover border border-stone-300"
-            />
-          )}
-        </div>
-
-        {/* Minimalist Contact Line */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-stone-600">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 mt-3 text-xs text-stone-500">
           {personalInfo.email && (
-            <a href={`mailto:${personalInfo.email}`} className="hover:text-stone-900 transition flex items-center gap-1">
-              <Mail className="w-3 h-3 text-stone-400" />
+            <a href={`mailto:${personalInfo.email}`} className="flex items-center gap-1 hover:text-stone-900">
+              <Mail className="w-3 h-3" />
               <span>{personalInfo.email}</span>
             </a>
           )}
           {personalInfo.phone && (
-            <a href={`tel:${personalInfo.phone}`} className="hover:text-stone-900 transition flex items-center gap-1">
-              <Phone className="w-3 h-3 text-stone-400" />
+            <a href={`tel:${personalInfo.phone}`} className="flex items-center gap-1 hover:text-stone-900">
+              <Phone className="w-3 h-3" />
               <span>{personalInfo.phone}</span>
             </a>
           )}
           {personalInfo.location && (
             <span className="flex items-center gap-1">
-              <MapPin className="w-3 h-3 text-stone-400" />
+              <MapPin className="w-3 h-3" />
               <span>{personalInfo.location}</span>
             </span>
           )}
-          {websiteUrl && (
-            <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="hover:underline text-stone-800 flex items-center gap-1">
-              <Globe className="w-3 h-3 text-stone-400" />
-              <span>{cleanDisplayUrl(websiteUrl)}</span>
+          {links.websiteUrl && (
+            <a href={links.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-stone-900 underline">
+              <Globe className="w-3 h-3" />
+              <span>{cleanDisplayUrl(links.websiteUrl)}</span>
             </a>
           )}
-          {linkedinUrl && (
-            <a href={linkedinUrl} target="_blank" rel="noopener noreferrer" className="hover:underline font-medium text-stone-800 flex items-center gap-1">
-              <LinkedinIcon className="w-3 h-3 fill-stone-600" />
+          {links.linkedinUrl && (
+            <a href={links.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-blue-700">
+              <LinkedinIcon className="w-3 h-3" />
               <span>LinkedIn</span>
-              <ExternalLink className="w-2.5 h-2.5 opacity-50" />
             </a>
           )}
-          {githubUrl && (
-            <a href={githubUrl} target="_blank" rel="noopener noreferrer" className="hover:underline font-medium text-stone-800 flex items-center gap-1">
-              <GithubIcon className="w-3 h-3 fill-stone-700" />
+          {links.githubUrl && (
+            <a href={links.githubUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-stone-900">
+              <GithubIcon className="w-3 h-3" />
               <span>GitHub</span>
-              <ExternalLink className="w-2.5 h-2.5 opacity-50" />
             </a>
           )}
-          {instagramUrl && (
-            <a href={instagramUrl} target="_blank" rel="noopener noreferrer" className="hover:underline font-medium text-stone-800 flex items-center gap-1">
+          {links.instagramUrl && (
+            <a href={links.instagramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 hover:text-pink-700">
               <InstagramIcon className="w-3 h-3" />
               <span>Instagram</span>
-              <ExternalLink className="w-2.5 h-2.5 opacity-50" />
             </a>
           )}
         </div>
       </div>
 
-      {/* Summary */}
+      {/* Career Objective */}
+      {careerObjective && (
+        <section className="mt-5 break-inside-avoid">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-1.5">Career Objective</h2>
+          <p className="text-stone-700 text-sm leading-relaxed">{careerObjective}</p>
+        </section>
+      )}
+
+      {/* Professional Summary */}
       {summary && (
-        <section className="mt-5">
-          <p className="text-stone-700 text-sm leading-relaxed text-justify">
-            {summary}
-          </p>
+        <section className="mt-5 break-inside-avoid">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-1.5">Summary</h2>
+          <p className="text-stone-700 text-sm leading-relaxed">{summary}</p>
         </section>
       )}
 
       {/* Experience */}
-      {experiences && experiences.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-3">
-            Experience
-          </h2>
+      {experiences.length > 0 && (
+        <section className="mt-5">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-3">Experience</h2>
           <div className="space-y-4">
             {experiences.map((exp) => (
-              <div key={exp.id}>
+              <div key={exp.id} className="break-inside-avoid">
                 <div className="flex flex-col sm:flex-row sm:items-baseline justify-between">
                   <div className="font-semibold text-stone-900 text-sm">
                     {exp.role}, <span className="font-normal text-stone-600">{exp.company}</span>
@@ -126,10 +114,9 @@ export default function MinimalistTemplate({ data, themeColor, fontFamily, fontS
                     {formatDate(exp.startDate)} – {exp.current ? "Present" : formatDate(exp.endDate)}
                   </div>
                 </div>
+                {exp.location && <div className="text-xs text-stone-400">{exp.location}</div>}
                 {exp.description && (
-                  <div className="text-stone-600 text-xs sm:text-sm mt-1 whitespace-pre-line leading-relaxed">
-                    {exp.description}
-                  </div>
+                  <p className="text-stone-600 text-xs sm:text-sm mt-1 whitespace-pre-line leading-relaxed">{exp.description}</p>
                 )}
               </div>
             ))}
@@ -138,25 +125,19 @@ export default function MinimalistTemplate({ data, themeColor, fontFamily, fontS
       )}
 
       {/* Projects */}
-      {projects && projects.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-3">
-            Projects
-          </h2>
+      {projects.length > 0 && (
+        <section className="mt-5">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-3">Projects</h2>
           <div className="space-y-3">
             {projects.map((proj) => {
               const liveUrl = normalizeUrl(proj.liveUrl, "website");
               const gitUrl = normalizeUrl(proj.githubUrl, "github");
               return (
-                <div key={proj.id}>
+                <div key={proj.id} className="break-inside-avoid">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="font-semibold text-stone-900 text-sm">
                       {proj.name}
-                      {proj.techStack && (
-                        <span className="font-normal text-stone-500 text-xs ml-2">
-                          / {proj.techStack}
-                        </span>
-                      )}
+                      {proj.techStack && <span className="font-normal text-stone-500 text-xs ml-2">/ {proj.techStack}</span>}
                     </div>
                     <div className="flex items-center gap-3 text-xs">
                       {gitUrl && (
@@ -174,9 +155,7 @@ export default function MinimalistTemplate({ data, themeColor, fontFamily, fontS
                     </div>
                   </div>
                   {proj.description && (
-                    <div className="text-stone-600 text-xs mt-1 whitespace-pre-line leading-relaxed">
-                      {proj.description}
-                    </div>
+                    <p className="text-stone-600 text-xs mt-1 whitespace-pre-line leading-relaxed">{proj.description}</p>
                   )}
                 </div>
               );
@@ -186,69 +165,120 @@ export default function MinimalistTemplate({ data, themeColor, fontFamily, fontS
       )}
 
       {/* Skills */}
-      {skills && skills.length > 0 && (
-        <section className="mt-6">
-          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">
-            Skills
-          </h2>
+      {hasAnySkills && (
+        <section className="mt-5 break-inside-avoid">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">Skills</h2>
           <div className="space-y-1.5 text-xs">
+            {technicalSkills.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1">
+                <span className="font-semibold text-stone-700 min-w-32">Technical Skills:</span>
+                <span className="text-stone-600">{technicalSkills.join(", ")}</span>
+              </div>
+            )}
+            {softSkills.length > 0 && (
+              <div className="flex flex-col sm:flex-row sm:items-baseline gap-1">
+                <span className="font-semibold text-stone-700 min-w-32">Soft Skills:</span>
+                <span className="text-stone-600">{softSkills.join(", ")}</span>
+              </div>
+            )}
             {skills.map((s) => (
               <div key={s.id} className="flex flex-col sm:flex-row sm:items-baseline gap-1">
-                <span className="font-semibold text-stone-700 min-w-32">{s.category}:</span>
-                <span className="text-stone-600">
-                  {Array.isArray(s.items) ? s.items.join(", ") : s.items}
-                </span>
+                {s.category && <span className="font-semibold text-stone-700 min-w-32">{s.category}:</span>}
+                <span className="text-stone-600">{Array.isArray(s.items) ? s.items.join(", ") : s.items}</span>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* Education & Certs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-6">
-        {education && education.length > 0 && (
-          <section>
-            <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">
-              Education
-            </h2>
-            <div className="space-y-2 text-xs">
-              {education.map((edu) => (
-                <div key={edu.id}>
-                  <div className="font-semibold text-stone-900">{edu.degree}</div>
-                  <div className="text-stone-600">{edu.institution}</div>
-                  <div className="text-stone-400">{formatDate(edu.startDate)} - {formatDate(edu.endDate)} {edu.grade ? `(${edu.grade})` : ""}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {certifications && certifications.length > 0 && (
-          <section>
-            <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">
-              Certifications
-            </h2>
-            <div className="space-y-2 text-xs">
-              {certifications.map((c) => {
-                const certUrl = normalizeUrl(c.url, "website");
-                return (
-                  <div key={c.id}>
-                    {certUrl ? (
-                      <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 hover:underline flex items-center gap-1">
-                        <span>{c.name}</span>
-                        <ExternalLink className="w-2.5 h-2.5 opacity-50" />
-                      </a>
-                    ) : (
-                      <div className="font-semibold text-stone-900">{c.name}</div>
-                    )}
-                    <div className="text-stone-500">{c.issuer} {c.date ? `• ${c.date}` : ""}</div>
+      {/* Education & Certifications */}
+      {(education.length > 0 || certifications.length > 0) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-5 break-inside-avoid">
+          {education.length > 0 && (
+            <section>
+              <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">Education</h2>
+              <div className="space-y-2 text-xs">
+                {education.map((edu) => (
+                  <div key={edu.id}>
+                    <div className="font-semibold text-stone-900">{edu.degree}{edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}</div>
+                    <div className="text-stone-600">{edu.institution}</div>
+                    <div className="text-stone-400">{formatDate(edu.startDate)} – {formatDate(edu.endDate)} {edu.grade ? `(${edu.grade})` : ""}</div>
                   </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
-      </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {certifications.length > 0 && (
+            <section>
+              <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">Certifications</h2>
+              <div className="space-y-2 text-xs">
+                {certifications.map((c) => {
+                  const certUrl = normalizeUrl(c.url, "website");
+                  return (
+                    <div key={c.id}>
+                      {certUrl ? (
+                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-stone-900 hover:underline inline-flex items-center gap-1">
+                          <span>{c.name}</span>
+                          <ExternalLink className="w-2.5 h-2.5 opacity-50" />
+                        </a>
+                      ) : (
+                        <div className="font-semibold text-stone-900">{c.name}</div>
+                      )}
+                      <div className="text-stone-500">{[c.issuer, c.date].filter(Boolean).join(" · ")}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Achievements */}
+      {achievements.length > 0 && (
+        <section className="mt-5 break-inside-avoid">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-2">Achievements</h2>
+          <ul className="space-y-1 text-xs text-stone-600">
+            {achievements.map((ach) => (
+              <li key={ach.id}>
+                <span className="font-semibold text-stone-900">{ach.title}</span>
+                {(ach.issuer || ach.date) && ` · ${[ach.issuer, ach.date].filter(Boolean).join(", ")}`}
+                {ach.description && ` — ${ach.description}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* Languages & Hobbies */}
+      {(languages.length > 0 || hobbies.length > 0) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-5 pt-4 border-t border-stone-200 break-inside-avoid text-xs">
+          {languages.length > 0 && (
+            <section>
+              <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-1.5">Languages</h2>
+              <p className="text-stone-600">{languages.map((l) => `${l.name} (${l.proficiency})`).join(" · ")}</p>
+            </section>
+          )}
+          {hobbies.length > 0 && (
+            <section>
+              <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-1.5">Hobbies</h2>
+              <p className="text-stone-600">{hobbies.join(" · ")}</p>
+            </section>
+          )}
+        </div>
+      )}
+
+      {/* Custom Sections */}
+      {customSections.map((sec) => (
+        <section key={sec.id} className="mt-4 pt-3 border-t border-stone-100 break-inside-avoid">
+          <h2 className="text-xs font-semibold tracking-widest uppercase text-stone-400 mb-1.5">{sec.title}</h2>
+          <ul className="list-disc pl-5 text-xs text-stone-600 space-y-1">
+            {(sec.items || []).filter(Boolean).map((item, i) => (
+              <li key={i}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

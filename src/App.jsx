@@ -1,387 +1,226 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
-import EditorTabs from "./components/Editor/EditorTabs";
-import ResumePreview from "./components/Preview/ResumePreview";
-import AuthGatePage from "./components/AuthGatePage";
-import DashboardView from "./components/DashboardView";
-import PDFVaultView from "./components/PDFVaultView";
-import { api, getToken, setToken } from "./utils/api";
-import { downloadDirectPDF } from "./utils/pdfGenerator";
+import HomePage from "./components/HomePage";
+import AboutPage from "./components/AboutPage";
+import ContactPage from "./components/ContactPage";
+import ResumeBuilderView from "./components/ResumeBuilderView";
+import PortfolioBuilderView from "./components/Portfolio/PortfolioBuilderView";
+import ProjectsModal from "./components/ProjectsModal";
 import { createBlankResumeData } from "./data/initialData";
-import { Edit3, Eye, Info, CheckCircle2, Loader2, FileText } from "lucide-react";
+import { createBlankPortfolioData, mapResumeToPortfolio } from "./data/portfolioData";
+import {
+  getDefaultWorkspace,
+  loadActiveWorkspace,
+  saveActiveWorkspace,
+  listSavedProjects,
+  saveProjectSnapshot,
+  deleteSavedProject,
+  clearAllLocalData,
+  getSavedThemeMode,
+  saveThemeMode
+} from "./utils/projectStorage";
+import { CheckCircle2 } from "lucide-react";
 
 export default function App() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [authChecking, setAuthChecking] = useState(true);
-  const [dbHealth, setDbHealth] = useState(null);
-
-  // Navigation View: 'studio' | 'dashboard' | 'pdfs'
-  const [activeView, setActiveView] = useState("studio");
-
-  // Database-backed Resumes & PDFs
-  const [resumesList, setResumesList] = useState([]);
-  const [pdfsList, setPdfsList] = useState([]);
-  const [activeResumeId, setActiveResumeId] = useState(null);
-
-  // Active Editor State (always starts blank)
-  const [resumeData, setResumeData] = useState(() => createBlankResumeData());
-  const [activeTitle, setActiveTitle] = useState("Untitled Resume");
-  const [selectedTemplateId, setSelectedTemplateId] = useState("corporate");
-  const [themeColor, setThemeColor] = useState("#2563eb");
-  const [fontFamily, setFontFamily] = useState("'Inter', sans-serif");
-  const [fontSize, setFontSize] = useState(13);
-
-  // UI & Sync States
-  const [syncStatus, setSyncStatus] = useState("saved");
-  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
-  const [mobileView, setMobileView] = useState("editor");
-  const [showPrintHint, setShowPrintHint] = useState(false);
+  const [activePage, setActivePage] = useState("home"); // 'home' | 'resume' | 'portfolio' | 'about' | 'contact'
+  const [themeMode, setThemeMode] = useState(() => getSavedThemeMode());
+  const [workspace, setWorkspace] = useState(() => loadActiveWorkspace());
+  const [savedProjects, setSavedProjects] = useState(() => listSavedProjects());
+  const [projectsModalOpen, setProjectsModalOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
-
-  const skipNextSyncRef = useRef(true);
 
   const showToast = (msg) => {
     setToastMsg(msg);
-    setTimeout(() => setToastMsg(""), 4000);
-  };
-
-  const applyResumeToStudio = (resume) => {
-    if (!resume) return;
-    skipNextSyncRef.current = true;
-    setActiveResumeId(resume.id);
-    setActiveTitle(resume.title || "Untitled Resume");
-    setResumeData(resume.data || createBlankResumeData());
-    setSelectedTemplateId(resume.templateId || "corporate");
-    setThemeColor(resume.themeColor || "#2563eb");
-    setFontFamily(resume.fontFamily || "'Inter', sans-serif");
-    setFontSize(resume.fontSize || 13);
-  };
-
-  const loadAccountData = async () => {
-    const [resumesRes, pdfsRes, healthRes] = await Promise.all([
-      api.listResumes(),
-      api.listPdfs(),
-      api.checkHealth()
-    ]);
-
-    setDbHealth(healthRes);
-    const loadedResumes = resumesRes.resumes || [];
-    const loadedPdfs = pdfsRes.pdfs || [];
-    setResumesList(loadedResumes);
-    setPdfsList(loadedPdfs);
-
-    if (loadedResumes.length > 0) {
-      applyResumeToStudio(loadedResumes[0]);
-    }
-  };
-
-  useEffect(() => {
-    const initAuth = async () => {
-      const token = getToken();
-      if (!token) {
-        setAuthChecking(false);
-        return;
-      }
-
-      try {
-        const meRes = await api.getMe();
-        setCurrentUser(meRes.user);
-        await loadAccountData();
-      } catch (err) {
-        console.warn("Session invalid or expired:", err.message);
-        setToken("");
-        setCurrentUser(null);
-      } finally {
-        setAuthChecking(false);
-      }
-    };
-    initAuth();
-  }, []);
-
-  const handleAuthenticated = async (user) => {
-    setCurrentUser(user);
-    setAuthChecking(true);
-    try {
-      await loadAccountData();
-      setActiveView("studio");
-    } finally {
-      setAuthChecking(false);
-    }
-  };
-
-  const handleLogout = async () => {
-    await api.logout();
-    setCurrentUser(null);
-    setResumesList([]);
-    setPdfsList([]);
-    setActiveResumeId(null);
-    setResumeData(createBlankResumeData());
-  };
-
-  const persistActiveResume = async () => {
-    if (!currentUser || !activeResumeId) return;
-    setSyncStatus("saving");
-    try {
-      const res = await api.updateResume(activeResumeId, {
-        title: activeTitle,
-        templateId: selectedTemplateId,
-        themeColor,
-        fontFamily,
-        fontSize,
-        data: resumeData
-      });
-      setResumesList((prev) =>
-        prev.map((item) => (item.id === activeResumeId ? res.resume : item))
-      );
-      setSyncStatus("saved");
-    } catch (err) {
-      console.error("Failed to sync resume:", err);
-      setSyncStatus("error");
-    }
-  };
-
-  // Auto-save active resume changes to backend DB (debounced 500ms)
-  useEffect(() => {
-    if (!currentUser || !activeResumeId) return;
-
-    if (skipNextSyncRef.current) {
-      skipNextSyncRef.current = false;
-      return;
-    }
-
-    setSyncStatus("saving");
-    const timer = setTimeout(() => {
-      persistActiveResume();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [resumeData, activeTitle, selectedTemplateId, themeColor, fontFamily, fontSize, activeResumeId, currentUser]);
-
-  const handleManualSave = async () => {
-    await persistActiveResume();
-    showToast("Resume saved to your account.");
-  };
-
-  const handleOpenResume = (id) => {
-    const target = resumesList.find((r) => r.id === id);
-    if (target) {
-      applyResumeToStudio(target);
-      setActiveView("studio");
-    }
-  };
-
-  const handleCreateResume = async (title) => {
-    const res = await api.createResume({ title });
-    const created = res.resume;
-    setResumesList((prev) => [created, ...prev]);
-    applyResumeToStudio(created);
-    setActiveView("studio");
-  };
-
-  const handleDuplicateResume = async (id) => {
-    const res = await api.duplicateResume(id);
-    const duplicated = res.resume;
-    setResumesList((prev) => [duplicated, ...prev]);
-  };
-
-  const handleDeleteResume = async (id) => {
-    await api.deleteResume(id);
-    const remaining = resumesList.filter((r) => r.id !== id);
-    setResumesList(remaining);
-    if (activeResumeId === id && remaining.length > 0) {
-      applyResumeToStudio(remaining[0]);
-    }
-  };
-
-  const handleDeletePdf = async (id) => {
-    await api.deletePdf(id);
-    setPdfsList((prev) => prev.filter((p) => p.id !== id));
-  };
-
-  const handleDirectDownload = async () => {
-    setIsGeneratingPDF(true);
-    const candidateName = resumeData?.personalInfo?.fullName || activeTitle || "Resume";
-    const fileName = `${candidateName.trim().replace(/\s+/g, "_")}_Resume.pdf`;
-
-    try {
-      await persistActiveResume();
-      const { pdfBase64 } = await downloadDirectPDF("resume-printable-area", fileName);
-
-      const savedRes = await api.savePdf({
-        resumeId: activeResumeId,
-        title: activeTitle,
-        fileName,
-        templateId: selectedTemplateId,
-        pdfBase64
-      });
-
-      if (savedRes?.pdf) {
-        setPdfsList((prev) => [savedRes.pdf, ...prev]);
-        showToast(`"${fileName}" downloaded and saved to your account.`);
-      }
-    } catch (err) {
-      console.error("Direct PDF generation/storage failed:", err);
-      window.print();
-    } finally {
-      setIsGeneratingPDF(false);
-    }
-  };
-
-  const handlePrint = () => {
-    setShowPrintHint(true);
     setTimeout(() => {
-      window.print();
-      setShowPrintHint(false);
-    }, 300);
+      setToastMsg((prev) => (prev === msg ? "" : prev));
+    }, 4000);
   };
 
-  if (authChecking) {
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col items-center justify-center gap-3">
-        <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center text-white">
-          <FileText className="w-5 h-5" />
-        </div>
-        <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-          <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-          <span>Loading your account...</span>
-        </div>
-      </div>
-    );
-  }
+  // Apply Light / Dark class to <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", themeMode === "dark");
+    saveThemeMode(themeMode);
+  }, [themeMode]);
 
-  if (!currentUser) {
-    return <AuthGatePage onAuthenticated={handleAuthenticated} />;
-  }
+  // Persist active workspace draft locally as user edits
+  useEffect(() => {
+    saveActiveWorkspace(workspace);
+  }, [workspace]);
+
+  const toggleThemeMode = () => {
+    setThemeMode((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
+  const handleNavigate = (page) => {
+    setActivePage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleUseResumeInPortfolio = () => {
+    setWorkspace((prev) => ({
+      ...prev,
+      portfolioData: mapResumeToPortfolio(prev.resumeData, prev.portfolioData)
+    }));
+    showToast("Copied your Resume details into Portfolio Builder.");
+  };
+
+  const handleResetResume = () => {
+    if (window.confirm("Clear all entered Resume Builder fields?")) {
+      setWorkspace((prev) => ({
+        ...prev,
+        resumeData: createBlankResumeData()
+      }));
+      showToast("Resume Builder cleared.");
+    }
+  };
+
+  const handleResetPortfolio = () => {
+    if (window.confirm("Clear all entered Portfolio Builder fields?")) {
+      setWorkspace((prev) => ({
+        ...prev,
+        portfolioData: createBlankPortfolioData()
+      }));
+      showToast("Portfolio Builder cleared.");
+    }
+  };
+
+  const handleSaveProject = (name) => {
+    const updated = { ...workspace, projectName: name };
+    setWorkspace(updated);
+    const list = saveProjectSnapshot(name, updated);
+    setSavedProjects(list);
+    showToast(`Saved "${name}" locally.`);
+  };
+
+  const handleLoadProject = (proj) => {
+    const def = getDefaultWorkspace();
+    const source = proj?.workspace || proj || {};
+    setWorkspace({
+      projectName: source.projectName || proj?.name || def.projectName,
+      resumeData: { ...def.resumeData, ...(source.resumeData || {}) },
+      resumeSettings: { ...def.resumeSettings, ...(source.resumeSettings || {}) },
+      portfolioData: { ...def.portfolioData, ...(source.portfolioData || {}) },
+      portfolioSettings: { ...def.portfolioSettings, ...(source.portfolioSettings || {}) }
+    });
+    setProjectsModalOpen(false);
+    showToast(`Loaded "${proj?.name || source.projectName || "project"}".`);
+  };
+
+  const handleDeleteProject = (id) => {
+    const list = deleteSavedProject(id);
+    setSavedProjects(list);
+    showToast("Deleted saved project.");
+  };
+
+  const handleImportJson = (parsed) => {
+    const def = getDefaultWorkspace();
+    setWorkspace({
+      projectName: parsed.projectName || def.projectName,
+      resumeData: { ...def.resumeData, ...(parsed.resumeData || {}) },
+      resumeSettings: { ...def.resumeSettings, ...(parsed.resumeSettings || {}) },
+      portfolioData: { ...def.portfolioData, ...(parsed.portfolioData || {}) },
+      portfolioSettings: { ...def.portfolioSettings, ...(parsed.portfolioSettings || {}) }
+    });
+    showToast("Imported project JSON successfully.");
+  };
+
+  const handleClearAllLocalData = () => {
+    clearAllLocalData();
+    setWorkspace(getDefaultWorkspace());
+    setSavedProjects([]);
+    setProjectsModalOpen(false);
+    showToast("All locally saved projects and drafts cleared.");
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       <Navbar
-        activeView={activeView}
-        setActiveView={setActiveView}
-        selectedTemplateId={selectedTemplateId}
-        setSelectedTemplateId={setSelectedTemplateId}
-        themeColor={themeColor}
-        setThemeColor={setThemeColor}
-        fontFamily={fontFamily}
-        setFontFamily={setFontFamily}
-        setResumeData={setResumeData}
-        activeResumeTitle={activeTitle}
-        setActiveResumeTitle={setActiveTitle}
-        resumesCount={resumesList.length}
-        pdfsCount={pdfsList.length}
-        currentUser={currentUser}
-        onLogout={handleLogout}
-        onManualSave={handleManualSave}
-        onDirectDownload={handleDirectDownload}
-        isGeneratingPDF={isGeneratingPDF}
-        syncStatus={syncStatus}
-        dbHealth={dbHealth}
+        activePage={activePage}
+        setActivePage={handleNavigate}
+        themeMode={themeMode}
+        toggleThemeMode={toggleThemeMode}
+        onOpenProjects={() => setProjectsModalOpen(true)}
+        savedCount={savedProjects.length}
       />
 
-      {activeView === "studio" && (
-        <>
-          {/* Mobile Edit / Preview Switcher */}
-          <div className="no-print lg:hidden flex border-b border-slate-200 bg-white px-3 py-2 justify-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileView("editor")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
-                mobileView === "editor"
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-700"
-              }`}
-            >
-              <Edit3 className="w-4 h-4" />
-              <span>Edit Details</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMobileView("preview")}
-              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-semibold transition ${
-                mobileView === "preview"
-                  ? "bg-blue-600 text-white"
-                  : "bg-slate-100 text-slate-700"
-              }`}
-            >
-              <Eye className="w-4 h-4" />
-              <span>Preview</span>
-            </button>
-          </div>
-
-          <main className="flex-1 max-w-[1680px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4 lg:gap-5">
-            <section
-              className={`no-print flex-1 lg:w-[48%] xl:w-[46%] ${
-                mobileView === "preview" ? "hidden lg:block" : "block"
-              }`}
-            >
-              <EditorTabs
-                resumeData={resumeData}
-                setResumeData={setResumeData}
-              />
-            </section>
-
-            <section
-              className={`flex-1 lg:w-[52%] xl:w-[54%] ${
-                mobileView === "editor" ? "hidden lg:block" : "block"
-              }`}
-            >
-              <ResumePreview
-                resumeData={resumeData}
-                selectedTemplateId={selectedTemplateId}
-                themeColor={themeColor}
-                fontFamily={fontFamily}
-                fontSize={fontSize}
-                onPrint={handlePrint}
-                onDirectDownload={handleDirectDownload}
-                isGeneratingPDF={isGeneratingPDF}
-              />
-            </section>
-          </main>
-        </>
-      )}
-
-      {activeView === "dashboard" && (
-        <main className="flex-1 overflow-y-auto">
-          <DashboardView
-            currentUser={currentUser}
-            resumesList={resumesList}
-            activeResumeId={activeResumeId}
-            pdfsCount={pdfsList.length}
-            onOpenResume={handleOpenResume}
-            onCreateResume={handleCreateResume}
-            onDuplicateResume={handleDuplicateResume}
-            onDeleteResume={handleDeleteResume}
-            onOpenPdfVault={() => setActiveView("pdfs")}
-          />
-        </main>
-      )}
-
-      {activeView === "pdfs" && (
-        <main className="flex-1 overflow-y-auto">
-          <PDFVaultView
-            pdfsList={pdfsList}
-            onDeletePdf={handleDeletePdf}
-            onBackToStudio={() => setActiveView("studio")}
-          />
-        </main>
-      )}
-
+      {/* Toast Notification */}
       {toastMsg && (
-        <div className="no-print fixed bottom-4 right-4 max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 z-50">
+        <div className="no-print fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          <p className="text-xs font-medium">{toastMsg}</p>
+          <span>{toastMsg}</span>
         </div>
       )}
 
-      {showPrintHint && (
-        <div className="no-print fixed bottom-4 left-4 max-w-sm bg-slate-900 text-white p-3.5 rounded-xl shadow-lg border border-slate-700 flex items-start gap-2.5 z-50">
-          <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-slate-200">
-            Enable <b>Background graphics</b> in print settings to preserve template colors.
-          </p>
+      <main className="flex-1 flex flex-col">
+        {activePage === "home" && <HomePage onNavigate={handleNavigate} />}
+
+        {activePage === "resume" && (
+          <ResumeBuilderView
+            resumeData={workspace.resumeData}
+            setResumeData={(data) =>
+              setWorkspace((prev) => ({ ...prev, resumeData: data }))
+            }
+            resumeSettings={workspace.resumeSettings}
+            setResumeSettings={(settings) =>
+              setWorkspace((prev) => ({ ...prev, resumeSettings: settings }))
+            }
+            onResetResume={handleResetResume}
+            onOpenProjects={() => setProjectsModalOpen(true)}
+            onGoToPortfolio={() => handleNavigate("portfolio")}
+            onUseResumeInPortfolio={handleUseResumeInPortfolio}
+            showToast={showToast}
+          />
+        )}
+
+        {activePage === "portfolio" && (
+          <PortfolioBuilderView
+            portfolioData={workspace.portfolioData}
+            setPortfolioData={(data) =>
+              setWorkspace((prev) => ({ ...prev, portfolioData: data }))
+            }
+            portfolioSettings={workspace.portfolioSettings}
+            setPortfolioSettings={(settings) =>
+              setWorkspace((prev) => ({ ...prev, portfolioSettings: settings }))
+            }
+            resumeData={workspace.resumeData}
+            onUseResumeDetails={handleUseResumeInPortfolio}
+            onResetPortfolio={handleResetPortfolio}
+            onOpenProjects={() => setProjectsModalOpen(true)}
+            onGoToResume={() => handleNavigate("resume")}
+            showToast={showToast}
+          />
+        )}
+
+        {activePage === "about" && <AboutPage onNavigate={handleNavigate} />}
+
+        {activePage === "contact" && <ContactPage />}
+      </main>
+
+      {/* Footer */}
+      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>ResumePortal — Resume & Portfolio Builder</span>
+          <div className="flex flex-wrap justify-center gap-4">
+            <button type="button" onClick={() => handleNavigate("home")} className="hover:text-slate-900 dark:hover:text-white">Home</button>
+            <button type="button" onClick={() => handleNavigate("resume")} className="hover:text-slate-900 dark:hover:text-white">Resume Builder</button>
+            <button type="button" onClick={() => handleNavigate("portfolio")} className="hover:text-slate-900 dark:hover:text-white">Portfolio Builder</button>
+            <button type="button" onClick={() => handleNavigate("about")} className="hover:text-slate-900 dark:hover:text-white">About</button>
+            <button type="button" onClick={() => handleNavigate("contact")} className="hover:text-slate-900 dark:hover:text-white">Contact</button>
+          </div>
         </div>
-      )}
+      </footer>
+
+      <ProjectsModal
+        isOpen={projectsModalOpen}
+        onClose={() => setProjectsModalOpen(false)}
+        workspace={workspace}
+        savedProjects={savedProjects}
+        onSaveProject={handleSaveProject}
+        onLoadProject={handleLoadProject}
+        onDeleteProject={handleDeleteProject}
+        onClearAllData={handleClearAllLocalData}
+        onImportJson={handleImportJson}
+      />
     </div>
   );
 }

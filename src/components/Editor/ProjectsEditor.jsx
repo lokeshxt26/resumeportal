@@ -28,7 +28,7 @@ export default function ProjectsEditor({ projects = [], onChange }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Add projects with technologies used and clickable repository or live links.
         </p>
         <button
@@ -42,9 +42,9 @@ export default function ProjectsEditor({ projects = [], onChange }) {
       </div>
 
       {projects.length === 0 ? (
-        <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-          <Code className="w-9 h-9 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-slate-700">No projects added</p>
+        <div className="text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+          <Code className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No projects added</p>
           <button
             type="button"
             onClick={addProject}
@@ -56,9 +56,9 @@ export default function ProjectsEditor({ projects = [], onChange }) {
       ) : (
         <div className="space-y-4">
           {projects.map((proj, idx) => (
-            <div key={proj.id} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <div key={proj.id} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900/60 space-y-3">
+              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                   <Code className="w-4 h-4 text-blue-600" />
                   Project #{idx + 1}
                 </span>
@@ -74,7 +74,7 @@ export default function ProjectsEditor({ projects = [], onChange }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Project Name *
                   </label>
                   <input
@@ -82,12 +82,12 @@ export default function ProjectsEditor({ projects = [], onChange }) {
                     value={proj.name || ""}
                     onChange={(e) => updateProj(proj.id, "name", e.target.value)}
                     placeholder="Enter project name"
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Tech Stack
                   </label>
                   <input
@@ -95,12 +95,12 @@ export default function ProjectsEditor({ projects = [], onChange }) {
                     value={proj.techStack || ""}
                     onChange={(e) => updateProj(proj.id, "techStack", e.target.value)}
                     placeholder="Technologies used"
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
                     <Globe className="w-3.5 h-3.5 text-blue-600" />
                     Live URL
                   </label>
@@ -109,13 +109,13 @@ export default function ProjectsEditor({ projects = [], onChange }) {
                     value={proj.liveUrl || ""}
                     onChange={(e) => updateProj(proj.id, "liveUrl", e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                    <GithubIcon className="w-3.5 h-3.5 text-slate-800" />
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <GithubIcon className="w-3.5 h-3.5 text-slate-800 dark:text-white" />
                     GitHub Repository URL
                   </label>
                   <input
@@ -123,13 +123,13 @@ export default function ProjectsEditor({ projects = [], onChange }) {
                     value={proj.githubUrl || ""}
                     onChange={(e) => updateProj(proj.id, "githubUrl", e.target.value)}
                     placeholder="https://github.com/..."
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Project Description
                 </label>
                 <textarea
@@ -137,7 +137,7 @@ export default function ProjectsEditor({ projects = [], onChange }) {
                   value={proj.description || ""}
                   onChange={(e) => updateProj(proj.id, "description", e.target.value)}
                   placeholder="Describe what you built and the impact..."
-                  className="w-full p-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden leading-relaxed"
+                  className="app-input w-full p-2.5 text-base sm:text-sm rounded-lg leading-relaxed"
                 />
               </div>
             </div>

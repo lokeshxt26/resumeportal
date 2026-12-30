@@ -49,13 +49,13 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
   return (
     <div className="space-y-6">
       {/* Profile Photo Upload */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+      <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <ImageIcon className="w-4 h-4 text-blue-600" />
             Profile Photo
           </span>
-          <span className="text-xs text-slate-500">Optional</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Optional</span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-4">
@@ -76,7 +76,7 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               </button>
             </div>
           ) : (
-            <div className="w-20 h-20 rounded-full bg-slate-200/80 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 shrink-0">
+            <div className="w-20 h-20 rounded-full bg-slate-200/80 dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-600 flex items-center justify-center text-slate-400 shrink-0">
               <User className="w-8 h-8" />
             </div>
           )}
@@ -122,7 +122,7 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
       {/* Basic Contact Information */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Full Name *
           </label>
           <div className="relative">
@@ -132,13 +132,13 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               value={personalInfo.fullName || ""}
               onChange={(e) => updateField("fullName", e.target.value)}
               placeholder="Enter your full name"
-              className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+              className="app-input w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-lg"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Professional Title *
           </label>
           <input
@@ -146,12 +146,12 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
             value={personalInfo.jobTitle || ""}
             onChange={(e) => updateField("jobTitle", e.target.value)}
             placeholder="e.g. Software Engineer"
-            className="w-full px-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+            className="app-input w-full px-3 py-2.5 text-base sm:text-sm rounded-lg"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Email Address *
           </label>
           <div className="relative">
@@ -161,13 +161,13 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               value={personalInfo.email || ""}
               onChange={(e) => updateField("email", e.target.value)}
               placeholder="you@domain.com"
-              className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+              className="app-input w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-lg"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
             Phone Number
           </label>
           <div className="relative">
@@ -177,14 +177,14 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               value={personalInfo.phone || ""}
               onChange={(e) => updateField("phone", e.target.value)}
               placeholder="+1 000 000 0000"
-              className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+              className="app-input w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-lg"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Location
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Address / Location
           </label>
           <div className="relative">
             <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -192,15 +192,15 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               type="text"
               value={personalInfo.location || ""}
               onChange={(e) => updateField("location", e.target.value)}
-              placeholder="City, Country"
-              className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+              placeholder="City, State / Country"
+              className="app-input w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-lg"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Website / Portfolio
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            Portfolio URL / Website
           </label>
           <div className="relative">
             <Globe className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -208,62 +208,62 @@ export default function PersonalInfoEditor({ personalInfo, onChange }) {
               type="text"
               value={personalInfo.website || ""}
               onChange={(e) => updateField("website", e.target.value)}
-              placeholder="https://yourwebsite.com"
-              className="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+              placeholder="https://yourportfolio.com"
+              className="app-input w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-lg"
             />
           </div>
         </div>
       </div>
 
       {/* Social Links */}
-      <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-4">
+      <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl p-4 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Link2 className="w-3.5 h-3.5 text-blue-600" />
             Social & Developer Links
           </h3>
-          <span className="text-xs text-slate-500">Clickable in exported PDF</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">Clickable in exported PDF</span>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <LinkedinIcon className="w-4 h-4 text-blue-600" />
-            LinkedIn Profile
+            LinkedIn URL
           </label>
           <input
             type="text"
             value={personalInfo.linkedin || ""}
             onChange={(e) => updateField("linkedin", e.target.value)}
-            placeholder="linkedin.com/in/username or username"
-            className="w-full px-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+            placeholder="https://linkedin.com/in/username"
+            className="app-input w-full px-3 py-2.5 text-base sm:text-sm rounded-lg"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
-            <GithubIcon className="w-4 h-4 text-slate-900" />
-            GitHub Profile
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
+            <GithubIcon className="w-4 h-4 text-slate-900 dark:text-white" />
+            GitHub URL
           </label>
           <input
             type="text"
             value={personalInfo.github || ""}
             onChange={(e) => updateField("github", e.target.value)}
-            placeholder="github.com/username or username"
-            className="w-full px-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+            placeholder="https://github.com/username"
+            className="app-input w-full px-3 py-2.5 text-base sm:text-sm rounded-lg"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5">
+          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5 flex items-center gap-1.5">
             <InstagramIcon className="w-4 h-4 text-pink-600" />
-            Instagram Profile
+            Instagram URL (Optional)
           </label>
           <input
             type="text"
             value={personalInfo.instagram || ""}
             onChange={(e) => updateField("instagram", e.target.value)}
-            placeholder="instagram.com/username or username"
-            className="w-full px-3 py-2.5 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden bg-white"
+            placeholder="https://instagram.com/username"
+            className="app-input w-full px-3 py-2.5 text-base sm:text-sm rounded-lg"
           />
         </div>
       </div>

@@ -1,29 +1,11 @@
 import html2pdf from "html2pdf.js";
 
 /**
- * Converts a Blob into a Base64 string (without data URL prefix).
+ * Generates an A4 PDF from the resume sheet element and triggers a direct download.
+ * Uses an unscaled 794px offscreen clone so mobile CSS scaling does not shrink output,
+ * and avoids spurious trailing blank pages by calibrating clone bounds and inspecting generated pages.
  */
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const result = reader.result || "";
-      const base64 = typeof result === "string" && result.includes(",")
-        ? result.split(",")[1]
-        : result;
-      resolve(base64);
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
-/**
- * Generates an A4 PDF from the resume sheet element, downloads it directly to the user's device,
- * and returns { fileName, pdfBase64, fileSize } for saving to the backend database.
- * Uses an unscaled clone in html2canvas so mobile responsive CSS transforms do not shrink the PDF.
- */
-export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
+export async function downloadDirectPDF(elementId, fileName = "Resume.pdf", pageCount = 1) {
   const sourceElement = document.getElementById(elementId);
   if (!sourceElement) {
     throw new Error(`Element with id #${elementId} not found.`);
@@ -31,7 +13,6 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
 
   const safeFileName = fileName.endsWith(".pdf") ? fileName : `${fileName}.pdf`;
 
-  // Clone into a temporary offscreen container with exact A4 width (794px) and no CSS transform
   const wrapper = document.createElement("div");
   wrapper.style.position = "fixed";
   wrapper.style.left = "-99999px";
@@ -43,9 +24,14 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
   const clone = sourceElement.cloneNode(true);
   clone.style.transform = "none";
   clone.style.width = "794px";
-  clone.style.minHeight = "1123px";
+  // Keep 3px safety margin below exact A4 multiples (1123px / 2246px) to avoid empty overflow pages
+  clone.style.minHeight = pageCount === 2 ? "2240px" : "1118px";
   clone.style.margin = "0";
   clone.style.boxShadow = "none";
+
+  // Remove preview-only visual guides (e.g., page-break dashed indicator) before rendering
+  clone.querySelectorAll("[data-preview-only='true']").forEach((el) => el.remove());
+
   wrapper.appendChild(clone);
   document.body.appendChild(wrapper);
 
@@ -66,12 +52,27 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
       format: "a4",
       orientation: "portrait"
     },
-    pagebreak: { mode: ["avoid-all", "css", "legacy"] }
+    pagebreak: { mode: ["css", "legacy"] }
   };
 
   try {
-    const pdfBlob = await html2pdf().set(opt).from(clone).outputPdf("blob");
+    const worker = html2pdf().set(opt).from(clone).toPdf();
+    const pdf = await worker.get("pdf");
+    const totalPages = pdf.internal.getNumberOfPages();
+    const measuredHeight = clone.scrollHeight;
 
+    // Trim extra accidental blank trailing page if single page mode is barely over or equal
+    if (pageCount === 1 && totalPages > 1 && measuredHeight <= 1140) {
+      for (let i = totalPages; i > 1; i--) {
+        pdf.deletePage(i);
+      }
+    } else if (pageCount === 2 && totalPages > 2 && measuredHeight <= 2270) {
+      for (let i = totalPages; i > 2; i--) {
+        pdf.deletePage(i);
+      }
+    }
+
+    const pdfBlob = pdf.output("blob");
     const blobUrl = URL.createObjectURL(pdfBlob);
     const anchor = document.createElement("a");
     anchor.href = blobUrl;
@@ -81,12 +82,10 @@ export async function downloadDirectPDF(elementId, fileName = "Resume.pdf") {
     anchor.remove();
     setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
 
-    const pdfBase64 = await blobToBase64(pdfBlob);
-
     return {
       fileName: safeFileName,
-      pdfBase64,
-      fileSize: pdfBlob.size
+      fileSize: pdfBlob.size,
+      pages: pdf.internal.getNumberOfPages()
     };
   } finally {
     wrapper.remove();

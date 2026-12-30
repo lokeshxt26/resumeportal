@@ -12,13 +12,18 @@ export const emptyResumeData = {
     photoUrl: "",
     showPhoto: false,
   },
+  careerObjective: "",
   summary: "",
   experiences: [],
   education: [],
+  technicalSkills: [],
+  softSkills: [],
   skills: [],
   projects: [],
   certifications: [],
   languages: [],
+  achievements: [],
+  hobbies: [],
   customSections: []
 };
 

@@ -26,7 +26,7 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Add certifications, licenses, and credential verification URLs.
         </p>
         <button
@@ -40,9 +40,9 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
       </div>
 
       {certifications.length === 0 ? (
-        <div className="text-center py-8 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-          <Award className="w-9 h-9 text-slate-300 mx-auto mb-2" />
-          <p className="text-sm font-semibold text-slate-700">No certifications added</p>
+        <div className="text-center py-8 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+          <Award className="w-9 h-9 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No certifications added</p>
           <button
             type="button"
             onClick={addCert}
@@ -54,9 +54,9 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
       ) : (
         <div className="space-y-3">
           {certifications.map((cert) => (
-            <div key={cert.id} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
+            <div key={cert.id} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900/60 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
                   <Award className="w-4 h-4 text-blue-600" />
                   Certificate Details
                 </span>
@@ -71,7 +71,7 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Certification Name *
                   </label>
                   <input
@@ -79,12 +79,12 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     value={cert.name || ""}
                     onChange={(e) => updateCert(cert.id, "name", e.target.value)}
                     placeholder="Enter certificate name"
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Issuing Organization *
                   </label>
                   <input
@@ -92,12 +92,12 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     value={cert.issuer || ""}
                     onChange={(e) => updateCert(cert.id, "issuer", e.target.value)}
                     placeholder="Enter organization"
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Issue Date / Year
                   </label>
                   <input
@@ -105,12 +105,12 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     value={cert.date || ""}
                     onChange={(e) => updateCert(cert.id, "date", e.target.value)}
                     placeholder="YYYY"
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                     Credential URL
                   </label>
                   <input
@@ -118,7 +118,7 @@ export default function CertificationsEditor({ certifications = [], onChange }) 
                     value={cert.url || ""}
                     onChange={(e) => updateCert(cert.id, "url", e.target.value)}
                     placeholder="https://..."
-                    className="w-full px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 outline-hidden"
+                    className="app-input w-full px-3 py-2 text-base sm:text-sm rounded-lg"
                   />
                 </div>
               </div>

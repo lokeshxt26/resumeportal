@@ -1,24 +1,29 @@
 /**
- * Normalizes user-provided profile links so they always open correctly in a new tab.
- * @param {string} input - user typed string (e.g. "karthik", "github.com/karthik", or "https://github.com/karthik")
- * @param {'github' | 'linkedin' | 'instagram' | 'website'} type
+ * Normalizes user-provided profile links so they always open properly in a new tab.
+ * @param {string} input
+ * @param {'github' | 'linkedin' | 'instagram' | 'youtube' | 'website'} type
  */
 export function normalizeUrl(input, type) {
   if (!input) return "";
-  let trimmed = input.trim();
+  const trimmed = input.trim();
   if (!trimmed) return "";
 
-  // If already starts with http:// or https://
   if (/^https?:\/\//i.test(trimmed)) {
     return trimmed;
   }
 
-  // If it's a domain like github.com/user
-  if (trimmed.startsWith("www.") || trimmed.includes(".com") || trimmed.includes(".org") || trimmed.includes(".dev") || trimmed.includes(".io")) {
+  if (
+    trimmed.startsWith("www.") ||
+    trimmed.includes(".com") ||
+    trimmed.includes(".org") ||
+    trimmed.includes(".dev") ||
+    trimmed.includes(".io") ||
+    trimmed.includes(".app") ||
+    trimmed.includes(".in")
+  ) {
     return `https://${trimmed}`;
   }
 
-  // If user just entered their handle / username
   const cleanHandle = trimmed.replace(/^@/, "");
   switch (type) {
     case "github":
@@ -30,6 +35,8 @@ export function normalizeUrl(input, type) {
       return `https://linkedin.com/in/${cleanHandle}`;
     case "instagram":
       return `https://instagram.com/${cleanHandle}`;
+    case "youtube":
+      return `https://youtube.com/@${cleanHandle}`;
     case "website":
       return `https://${trimmed}`;
     default:
@@ -38,22 +45,20 @@ export function normalizeUrl(input, type) {
 }
 
 /**
- * Display label for social links (clean without https://)
+ * Clean URL label without protocol for compact resume rendering
  */
-export function cleanDisplayUrl(url, type) {
+export function cleanDisplayUrl(url) {
   if (!url) return "";
-  let clean = url.replace(/^https?:\/\/(www\.)?/, "");
-  clean = clean.replace(/\/$/, "");
-  return clean;
+  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 }
 
 /**
- * Formats YYYY-MM to readable "Mon YYYY" (e.g., "2022-04" -> "Apr 2022")
+ * Formats YYYY-MM to readable "Mon YYYY"
  */
 export function formatDate(dateStr) {
   if (!dateStr) return "";
   if (dateStr.toLowerCase() === "present") return "Present";
-  
+
   const parts = dateStr.split("-");
   if (parts.length === 2) {
     const year = parts[0];

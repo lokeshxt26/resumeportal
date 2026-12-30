@@ -1,175 +1,127 @@
 import React from "react";
-import { 
-  Mail, Phone, MapPin, Globe, 
-  ExternalLink, Calendar, Award, BookOpen, Briefcase, Code, Sparkles, User 
-} from "lucide-react";
+import { Mail, Phone, MapPin, Globe, ExternalLink, User } from "lucide-react";
 import { LinkedinIcon, GithubIcon, InstagramIcon } from "../icons/SocialIcons";
-import { normalizeUrl, cleanDisplayUrl, formatDate } from "../../utils/helpers";
+import { cleanDisplayUrl, formatDate, normalizeUrl } from "../../utils/helpers";
+import { extractResumeFields } from "./resumeHelpers";
 
-export default function CreativeSplitTemplate({ data, themeColor, fontFamily, fontSize }) {
+export default function CreativeSplitTemplate({ data, themeColor, fontFamily, fontSize, pageCount = 1 }) {
   const {
-    personalInfo,
-    summary,
-    experiences,
-    education,
-    skills,
-    projects,
-    certifications,
-    languages,
-    customSections
-  } = data;
+    personalInfo, careerObjective, summary, experiences, education,
+    technicalSkills, softSkills, skills, projects, certifications,
+    languages, achievements, hobbies, customSections, links
+  } = extractResumeFields(data);
 
-  const linkedinUrl = normalizeUrl(personalInfo.linkedin, "linkedin");
-  const githubUrl = normalizeUrl(personalInfo.github, "github");
-  const instagramUrl = normalizeUrl(personalInfo.instagram, "instagram");
-  const websiteUrl = normalizeUrl(personalInfo.website, "website");
+  const hasAnySkills = technicalSkills.length > 0 || softSkills.length > 0 || skills.length > 0;
 
   return (
-    <div 
+    <div
       className="w-full bg-white text-slate-800 flex flex-col md:flex-row min-h-full"
       style={{ fontFamily, fontSize: `${fontSize}px` }}
     >
-      {/* Left Sidebar (35% width) */}
-      <div 
-        className="w-full md:w-[35%] p-6 sm:p-8 text-white flex flex-col space-y-6 shrink-0"
+      {/* Left Sidebar */}
+      <div
+        className="w-full md:w-[34%] p-6 sm:p-7 text-white flex flex-col space-y-5 shrink-0"
         style={{ backgroundColor: themeColor }}
       >
-        {/* Photo & Name */}
         <div className="text-center">
           {personalInfo.showPhoto && personalInfo.photoUrl ? (
-            <img 
-              src={personalInfo.photoUrl} 
-              alt={personalInfo.fullName}
-              className="w-32 h-32 mx-auto rounded-full object-cover border-4 border-white/30 shadow-lg mb-4"
+            <img
+              src={personalInfo.photoUrl}
+              alt={personalInfo.fullName || "Profile"}
+              className="w-28 h-28 mx-auto rounded-full object-cover border-4 border-white/30 shadow-md mb-3"
             />
           ) : (
-            <div className="w-24 h-24 mx-auto rounded-full bg-white/20 flex items-center justify-center mb-4">
-              <User className="w-12 h-12 text-white/80" />
+            <div className="w-20 h-20 mx-auto rounded-full bg-white/20 flex items-center justify-center mb-3">
+              <User className="w-10 h-10 text-white/80" />
             </div>
           )}
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white leading-tight">
             {personalInfo.fullName || "Your Full Name"}
           </h1>
-          <p className="text-sm font-medium text-white/80 mt-1 uppercase tracking-wider">
-            {personalInfo.jobTitle || "Your Title"}
-          </p>
+          {personalInfo.jobTitle && (
+            <p className="text-xs font-medium text-white/85 mt-1 uppercase tracking-wider">
+              {personalInfo.jobTitle}
+            </p>
+          )}
         </div>
 
         {/* Contact Info */}
-        <div className="space-y-3 pt-4 border-t border-white/20 text-xs text-white/90">
-          <h3 className="font-bold uppercase tracking-wider text-white text-xs opacity-75">
-            Contact & Profiles
-          </h3>
-
+        <div className="space-y-2.5 pt-4 border-t border-white/20 text-xs text-white/90">
+          <h3 className="font-bold uppercase tracking-wider text-white/75 text-[11px]">Contact & Links</h3>
           {personalInfo.email && (
-            <a href={`mailto:${personalInfo.email}`} className="flex items-center gap-2 hover:text-white transition">
-              <Mail className="w-4 h-4 shrink-0 text-white/70" />
-              <span className="truncate">{personalInfo.email}</span>
+            <a href={`mailto:${personalInfo.email}`} className="flex items-center gap-2 hover:text-white break-all">
+              <Mail className="w-3.5 h-3.5 shrink-0 text-white/75" />
+              <span>{personalInfo.email}</span>
             </a>
           )}
-
           {personalInfo.phone && (
-            <a href={`tel:${personalInfo.phone}`} className="flex items-center gap-2 hover:text-white transition">
-              <Phone className="w-4 h-4 shrink-0 text-white/70" />
+            <a href={`tel:${personalInfo.phone}`} className="flex items-center gap-2 hover:text-white">
+              <Phone className="w-3.5 h-3.5 shrink-0 text-white/75" />
               <span>{personalInfo.phone}</span>
             </a>
           )}
-
           {personalInfo.location && (
             <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 shrink-0 text-white/70" />
+              <MapPin className="w-3.5 h-3.5 shrink-0 text-white/75" />
               <span>{personalInfo.location}</span>
             </div>
           )}
-
-          {websiteUrl && (
-            <a 
-              href={websiteUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="flex items-center gap-2 hover:underline font-medium text-white"
-            >
-              <Globe className="w-4 h-4 shrink-0 text-white/70" />
-              <span className="truncate">{cleanDisplayUrl(websiteUrl)}</span>
-              <ExternalLink className="w-3 h-3 shrink-0 opacity-70" />
+          {links.websiteUrl && (
+            <a href={links.websiteUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline font-medium">
+              <Globe className="w-3.5 h-3.5 shrink-0 text-white/75" />
+              <span className="truncate">{cleanDisplayUrl(links.websiteUrl)}</span>
             </a>
           )}
-
-          {linkedinUrl && (
-            <a 
-              href={linkedinUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition text-white font-medium"
-            >
-              <LinkedinIcon className="w-4 h-4 shrink-0 fill-white" />
-              <span className="truncate">LinkedIn Profile</span>
-              <ExternalLink className="w-3 h-3 ml-auto opacity-70" />
+          {links.linkedinUrl && (
+            <a href={links.linkedinUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline font-medium">
+              <LinkedinIcon className="w-3.5 h-3.5 shrink-0 fill-white" />
+              <span>LinkedIn Profile</span>
             </a>
           )}
-
-          {githubUrl && (
-            <a 
-              href={githubUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition text-white font-medium"
-            >
-              <GithubIcon className="w-4 h-4 shrink-0 fill-white" />
-              <span className="truncate">GitHub Profile</span>
-              <ExternalLink className="w-3 h-3 ml-auto opacity-70" />
+          {links.githubUrl && (
+            <a href={links.githubUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline font-medium">
+              <GithubIcon className="w-3.5 h-3.5 shrink-0 fill-white" />
+              <span>GitHub Repositories</span>
             </a>
           )}
-
-          {instagramUrl && (
-            <a 
-              href={instagramUrl} 
-              target="_blank" 
-              rel="noopener noreferrer" 
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-2.5 py-1.5 rounded-lg transition text-white font-medium"
-            >
-              <InstagramIcon className="w-4 h-4 shrink-0" />
-              <span className="truncate">Instagram</span>
-              <ExternalLink className="w-3 h-3 ml-auto opacity-70" />
+          {links.instagramUrl && (
+            <a href={links.instagramUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline font-medium">
+              <InstagramIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>Instagram</span>
             </a>
           )}
         </div>
 
-        {/* Education */}
-        {education && education.length > 0 && (
-          <div className="space-y-3 pt-4 border-t border-white/20 text-xs text-white/90">
-            <h3 className="font-bold uppercase tracking-wider text-white text-xs opacity-75 flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5" />
-              <span>Education</span>
-            </h3>
-            {education.map((edu) => (
-              <div key={edu.id} className="space-y-0.5">
-                <div className="font-bold text-white">{edu.degree}</div>
-                {edu.fieldOfStudy && <div>{edu.fieldOfStudy}</div>}
-                <div className="text-white/80">{edu.institution}</div>
-                <div className="text-[11px] text-white/70">
-                  {formatDate(edu.startDate)} - {formatDate(edu.endDate)} {edu.grade ? `(${edu.grade})` : ""}
+        {/* Sidebar Skills */}
+        {hasAnySkills && (
+          <div className="space-y-3 pt-4 border-t border-white/20 text-xs">
+            <h3 className="font-bold uppercase tracking-wider text-white/75 text-[11px]">Skills</h3>
+            {technicalSkills.length > 0 && (
+              <div>
+                <div className="font-semibold text-white mb-1">Technical</div>
+                <div className="flex flex-wrap gap-1">
+                  {technicalSkills.map((s, i) => (
+                    <span key={i} className="px-2 py-0.5 bg-white/15 rounded text-[11px] text-white">{s}</span>
+                  ))}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-
-        {/* Skills */}
-        {skills && skills.length > 0 && (
-          <div className="space-y-3 pt-4 border-t border-white/20 text-xs">
-            <h3 className="font-bold uppercase tracking-wider text-white text-xs opacity-75 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Skills & Expertise</span>
-            </h3>
-            {skills.map((skillGroup) => (
-              <div key={skillGroup.id} className="space-y-1">
-                <div className="font-semibold text-white/90 text-[11px] uppercase">{skillGroup.category}</div>
+            )}
+            {softSkills.length > 0 && (
+              <div>
+                <div className="font-semibold text-white mb-1">Soft Skills</div>
                 <div className="flex flex-wrap gap-1">
-                  {(Array.isArray(skillGroup.items) ? skillGroup.items : [skillGroup.items]).map((item, i) => (
-                    <span key={i} className="px-2 py-0.5 rounded bg-white/20 text-white text-[11px]">
-                      {item}
-                    </span>
+                  {softSkills.map((s, i) => (
+                    <span key={i} className="px-2 py-0.5 bg-white/15 rounded text-[11px] text-white">{s}</span>
+                  ))}
+                </div>
+              </div>
+            )}
+            {skills.map((cat) => (
+              <div key={cat.id}>
+                {cat.category && <div className="font-semibold text-white mb-1">{cat.category}</div>}
+                <div className="flex flex-wrap gap-1">
+                  {(cat.items || []).map((s, i) => (
+                    <span key={i} className="px-2 py-0.5 bg-white/15 rounded text-[11px] text-white">{s}</span>
                   ))}
                 </div>
               </div>
@@ -177,59 +129,66 @@ export default function CreativeSplitTemplate({ data, themeColor, fontFamily, fo
           </div>
         )}
 
-        {/* Languages */}
-        {languages && languages.length > 0 && (
+        {/* Sidebar Languages & Hobbies */}
+        {languages.length > 0 && (
           <div className="space-y-2 pt-4 border-t border-white/20 text-xs">
-            <h3 className="font-bold uppercase tracking-wider text-white text-xs opacity-75">
-              Languages
-            </h3>
+            <h3 className="font-bold uppercase tracking-wider text-white/75 text-[11px]">Languages</h3>
             {languages.map((l) => (
-              <div key={l.id} className="flex justify-between text-white/90">
-                <span>{l.name}</span>
-                <span className="text-white/70 text-[11px]">{l.proficiency}</span>
+              <div key={l.id} className="flex justify-between gap-2 text-white/90">
+                <span className="font-medium">{l.name}</span>
+                <span className="text-white/70">{l.proficiency}</span>
               </div>
             ))}
           </div>
         )}
+
+        {hobbies.length > 0 && (
+          <div className="space-y-1.5 pt-4 border-t border-white/20 text-xs">
+            <h3 className="font-bold uppercase tracking-wider text-white/75 text-[11px]">Interests</h3>
+            <p className="text-white/85">{hobbies.join(" · ")}</p>
+          </div>
+        )}
       </div>
 
-      {/* Right Content Area (65% width) */}
-      <div className="w-full md:w-[65%] p-6 sm:p-8 space-y-6">
-        {/* Profile / Summary */}
-        {summary && (
-          <section>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 mb-2 border-b-2" style={{ borderColor: themeColor }}>
-              About Me
+      {/* Right Main Column */}
+      <div className={`flex-1 ${pageCount === 1 ? "p-6 sm:p-7" : "p-7 sm:p-9"} space-y-5`}>
+        {careerObjective && (
+          <section className="break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Career Objective
             </h2>
-            <p className="text-slate-700 leading-relaxed text-justify text-sm">
-              {summary}
-            </p>
+            <p className="text-slate-700 text-sm leading-relaxed">{careerObjective}</p>
           </section>
         )}
 
-        {/* Experience */}
-        {experiences && experiences.length > 0 && (
+        {summary && (
+          <section className="break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Professional Summary
+            </h2>
+            <p className="text-slate-700 text-sm leading-relaxed">{summary}</p>
+          </section>
+        )}
+
+        {experiences.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 mb-3 border-b-2 flex items-center gap-1.5" style={{ borderColor: themeColor }}>
-              <Briefcase className="w-4 h-4 text-slate-600" />
-              <span>Experience</span>
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-3" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Work Experience
             </h2>
             <div className="space-y-4">
               {experiences.map((exp) => (
-                <div key={exp.id} className="space-y-1">
-                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between">
-                    <h3 className="font-bold text-slate-900 text-sm">
-                      {exp.role} <span className="font-normal text-slate-500">at</span> <span className="font-bold" style={{ color: themeColor }}>{exp.company}</span>
-                    </h3>
-                    <span className="text-xs font-medium text-slate-500">
+                <div key={exp.id} className="break-inside-avoid">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between">
+                    <h3 className="font-bold text-slate-900 text-sm">{exp.role}</h3>
+                    <span className="text-xs text-slate-500 font-medium">
                       {formatDate(exp.startDate)} – {exp.current ? "Present" : formatDate(exp.endDate)}
                     </span>
                   </div>
-                  {exp.location && <div className="text-xs text-slate-400">{exp.location}</div>}
+                  <div className="text-xs font-semibold text-slate-600">
+                    {exp.company}{exp.location ? ` · ${exp.location}` : ""}
+                  </div>
                   {exp.description && (
-                    <div className="text-slate-700 whitespace-pre-line text-xs sm:text-sm mt-1 leading-relaxed">
-                      {exp.description}
-                    </div>
+                    <p className="text-slate-600 text-xs sm:text-sm mt-1 whitespace-pre-line leading-relaxed">{exp.description}</p>
                   )}
                 </div>
               ))}
@@ -237,50 +196,36 @@ export default function CreativeSplitTemplate({ data, themeColor, fontFamily, fo
           </section>
         )}
 
-        {/* Projects */}
-        {projects && projects.length > 0 && (
+        {projects.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 mb-3 border-b-2 flex items-center gap-1.5" style={{ borderColor: themeColor }}>
-              <Code className="w-4 h-4 text-slate-600" />
-              <span>Projects</span>
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2.5" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Projects
             </h2>
             <div className="space-y-3">
               {projects.map((proj) => {
                 const liveUrl = normalizeUrl(proj.liveUrl, "website");
                 const gitUrl = normalizeUrl(proj.githubUrl, "github");
                 return (
-                  <div key={proj.id} className="space-y-1">
+                  <div key={proj.id} className="break-inside-avoid">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="font-bold text-slate-900 text-sm">
-                        {proj.name}
-                        {proj.techStack && (
-                          <span className="font-normal text-xs text-slate-500 ml-1.5">
-                            ({proj.techStack})
-                          </span>
-                        )}
-                      </div>
+                      <h3 className="font-bold text-slate-900 text-sm">{proj.name}</h3>
                       <div className="flex items-center gap-2 text-xs">
                         {gitUrl && (
-                          <a href={gitUrl} target="_blank" rel="noopener noreferrer" className="text-slate-700 hover:underline flex items-center gap-1 font-medium">
-                            <GithubIcon className="w-3 h-3" />
-                            <span>GitHub</span>
+                          <a href={gitUrl} target="_blank" rel="noopener noreferrer" className="text-slate-600 hover:underline inline-flex items-center gap-1">
+                            <span>Code</span>
                             <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                         )}
                         {liveUrl && (
-                          <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="text-indigo-700 hover:underline flex items-center gap-1 font-semibold">
-                            <Globe className="w-3 h-3" />
+                          <a href={liveUrl} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline inline-flex items-center gap-1" style={{ color: themeColor }}>
                             <span>Live</span>
                             <ExternalLink className="w-2.5 h-2.5" />
                           </a>
                         )}
                       </div>
                     </div>
-                    {proj.description && (
-                      <div className="text-slate-600 whitespace-pre-line text-xs leading-relaxed">
-                        {proj.description}
-                      </div>
-                    )}
+                    {proj.techStack && <div className="text-xs text-slate-500 font-medium">{proj.techStack}</div>}
+                    {proj.description && <p className="text-slate-600 text-xs mt-1 whitespace-pre-line">{proj.description}</p>}
                   </div>
                 );
               })}
@@ -288,54 +233,74 @@ export default function CreativeSplitTemplate({ data, themeColor, fontFamily, fo
           </section>
         )}
 
-        {/* Certifications */}
-        {certifications && certifications.length > 0 && (
+        {education.length > 0 && (
           <section>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 mb-2 border-b-2 flex items-center gap-1.5" style={{ borderColor: themeColor }}>
-              <Award className="w-4 h-4 text-slate-600" />
-              <span>Certifications</span>
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2.5" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Education
             </h2>
-            <div className="space-y-2 text-xs">
-              {certifications.map((cert) => {
-                const certUrl = normalizeUrl(cert.url, "website");
-                return (
-                  <div key={cert.id} className="flex justify-between items-start">
-                    <div>
-                      {certUrl ? (
-                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-slate-800 hover:underline flex items-center gap-1">
-                          <span>{cert.name}</span>
-                          <ExternalLink className="w-2.5 h-2.5 opacity-60" />
-                        </a>
-                      ) : (
-                        <span className="font-bold text-slate-800">{cert.name}</span>
-                      )}
-                      <div className="text-slate-500">{cert.issuer}</div>
-                    </div>
-                    {cert.date && <span className="text-slate-500">{cert.date}</span>}
+            <div className="space-y-2.5">
+              {education.map((edu) => (
+                <div key={edu.id} className="break-inside-avoid">
+                  <div className="flex flex-col sm:flex-row sm:items-baseline justify-between">
+                    <h3 className="font-bold text-slate-900 text-sm">
+                      {edu.degree}{edu.fieldOfStudy ? ` — ${edu.fieldOfStudy}` : ""}
+                    </h3>
+                    <span className="text-xs text-slate-500">{formatDate(edu.startDate)} – {formatDate(edu.endDate)}</span>
                   </div>
-                );
-              })}
+                  <div className="text-xs text-slate-600">{edu.institution}{edu.grade ? ` · ${edu.grade}` : ""}</div>
+                </div>
+              ))}
             </div>
           </section>
         )}
 
-        {/* Custom Sections */}
-        {customSections && customSections.length > 0 && (
-          <div className="space-y-3">
-            {customSections.map((sec) => (
-              <section key={sec.id}>
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 pb-1 mb-2 border-b-2" style={{ borderColor: themeColor }}>
-                  {sec.title}
-                </h2>
-                <ul className="list-disc list-inside text-xs text-slate-700 space-y-1">
-                  {sec.items.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </div>
+        {certifications.length > 0 && (
+          <section className="break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Certifications
+            </h2>
+            <div className="space-y-1.5 text-xs">
+              {certifications.map((cert) => (
+                <div key={cert.id}>
+                  <span className="font-semibold text-slate-900">{cert.name}</span>
+                  {(cert.issuer || cert.date) && (
+                    <span className="text-slate-500"> — {[cert.issuer, cert.date].filter(Boolean).join(" · ")}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
+
+        {achievements.length > 0 && (
+          <section className="break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-2" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              Achievements
+            </h2>
+            <ul className="list-disc pl-5 text-xs text-slate-700 space-y-1">
+              {achievements.map((ach) => (
+                <li key={ach.id}>
+                  <span className="font-semibold text-slate-900">{ach.title}</span>
+                  {(ach.issuer || ach.date) && ` (${[ach.issuer, ach.date].filter(Boolean).join(", ")})`}
+                  {ach.description && ` — ${ach.description}`}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {customSections.map((sec) => (
+          <section key={sec.id} className="break-inside-avoid">
+            <h2 className="text-xs font-bold uppercase tracking-wider border-b-2 pb-1 mb-1.5" style={{ color: themeColor, borderColor: `${themeColor}33` }}>
+              {sec.title}
+            </h2>
+            <ul className="list-disc pl-5 text-xs text-slate-700 space-y-1">
+              {(sec.items || []).filter(Boolean).map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
     </div>
   );

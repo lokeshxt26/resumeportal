@@ -31,8 +31,8 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
-          Add custom sections such as Awards, Publications, or Volunteer Work.
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Add custom sections such as Publications, Volunteer Work, or Patents.
         </p>
         <button
           type="button"
@@ -45,13 +45,13 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
       </div>
 
       {customSections.length === 0 ? (
-        <div className="text-center py-6 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-          <Layers className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
-          <p className="text-xs text-slate-500">No custom sections added</p>
+        <div className="text-center py-6 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+          <Layers className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-1.5" />
+          <p className="text-xs text-slate-500 dark:text-slate-400">No custom sections added</p>
           <button
             type="button"
             onClick={addSection}
-            className="mt-2 text-xs font-semibold text-blue-600 hover:underline"
+            className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
           >
             + Add Custom Section
           </button>
@@ -59,14 +59,14 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
       ) : (
         <div className="space-y-4">
           {customSections.map((sec) => (
-            <div key={sec.id} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
+            <div key={sec.id} className="border border-slate-200 dark:border-slate-700 rounded-xl p-4 bg-white dark:bg-slate-900/60 space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <input
                   type="text"
                   value={sec.title || ""}
                   onChange={(e) => updateSectionTitle(sec.id, e.target.value)}
-                  placeholder="Section Title (e.g. Honors & Awards)"
-                  className="font-semibold text-base sm:text-sm text-slate-900 border-b border-slate-200 focus:border-blue-600 outline-hidden py-1 px-1 bg-transparent flex-1"
+                  placeholder="Section Title (e.g. Volunteer Experience)"
+                  className="font-semibold text-base sm:text-sm text-slate-900 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 focus:border-blue-600 outline-hidden py-1 px-1 bg-transparent flex-1"
                 />
                 <button
                   type="button"
@@ -78,7 +78,7 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
                   Items (One per line)
                 </label>
                 <textarea
@@ -86,7 +86,7 @@ export default function CustomSectionsEditor({ customSections = [], onChange }) 
                   value={sec.items ? sec.items.join("\n") : ""}
                   onChange={(e) => updateItems(sec.id, e.target.value)}
                   placeholder="Enter each item on a new line..."
-                  className="w-full p-2.5 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                  className="app-input w-full p-2.5 text-base sm:text-sm rounded-lg"
                 />
               </div>
             </div>

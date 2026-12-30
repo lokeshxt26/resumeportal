@@ -32,7 +32,7 @@ export default function LanguagesEditor({ languages = [], onChange }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           Add languages you speak and your proficiency level.
         </p>
         <button
@@ -46,13 +46,13 @@ export default function LanguagesEditor({ languages = [], onChange }) {
       </div>
 
       {languages.length === 0 ? (
-        <div className="text-center py-6 border border-dashed border-slate-300 rounded-xl bg-slate-50">
-          <Globe className="w-8 h-8 text-slate-300 mx-auto mb-1.5" />
-          <p className="text-xs text-slate-500">No languages added</p>
+        <div className="text-center py-6 border border-dashed border-slate-300 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+          <Globe className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-1.5" />
+          <p className="text-xs text-slate-500 dark:text-slate-400">No languages added</p>
           <button
             type="button"
             onClick={addLanguage}
-            className="mt-2 text-xs font-semibold text-blue-600 hover:underline"
+            className="mt-2 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
           >
             + Add Language
           </button>
@@ -60,19 +60,19 @@ export default function LanguagesEditor({ languages = [], onChange }) {
       ) : (
         <div className="space-y-2.5">
           {languages.map((lang) => (
-            <div key={lang.id} className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white p-3 rounded-xl border border-slate-200">
+            <div key={lang.id} className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-white dark:bg-slate-900/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
               <input
                 type="text"
                 value={lang.name || ""}
                 onChange={(e) => updateLang(lang.id, "name", e.target.value)}
                 placeholder="Language name"
-                className="flex-1 px-3 py-2 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600"
+                className="app-input flex-1 px-3 py-2 text-base sm:text-sm rounded-lg"
               />
               <div className="flex items-center gap-2">
                 <select
                   value={lang.proficiency || ""}
                   onChange={(e) => updateLang(lang.id, "proficiency", e.target.value)}
-                  className="flex-1 sm:flex-none px-2.5 py-2 text-base sm:text-sm border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
+                  className="app-input flex-1 sm:flex-none px-2.5 py-2 text-base sm:text-sm rounded-lg"
                 >
                   {proficiencyLevels.map((lvl) => (
                     <option key={lvl} value={lvl}>{lvl}</option>
@@ -81,7 +81,7 @@ export default function LanguagesEditor({ languages = [], onChange }) {
                 <button
                   type="button"
                   onClick={() => removeLanguage(lang.id)}
-                  className="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 transition"
+                  className="text-slate-400 hover:text-red-600 p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/40 transition"
                   title="Remove language"
                 >
                   <Trash2 className="w-4 h-4" />
