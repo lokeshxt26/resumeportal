@@ -1,7 +1,7 @@
 import React from "react";
 import { Mail, Phone, MapPin, Download, ExternalLink, User } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "../../icons/SocialIcons";
-import { normalizeUrl } from "../../../utils/helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "../../../utils/helpers";
 import { extractPortfolioFields } from "./portfolioTemplateHelpers";
 
 export default function DarkFuturisticPortfolio({ data, accentColor = "#38bdf8", onDownloadResume }) {
@@ -228,12 +228,22 @@ export default function DarkFuturisticPortfolio({ data, accentColor = "#38bdf8",
             {certifications.length > 0 && (
               <div className="space-y-2">
                 <h3 className="font-mono uppercase tracking-wider" style={{ color: accentColor }}>Certifications</h3>
-                {certifications.map((c) => (
-                  <div key={c.id} className="p-3 rounded-lg bg-slate-900 border border-slate-800">
-                    <div className="font-semibold text-white">{c.name}</div>
-                    <div className="text-slate-400">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
-                  </div>
-                ))}
+                {certifications.map((c) => {
+                  const certUrl = normalizeUrl(c.url, "website");
+                  return (
+                    <div key={c.id} className="p-3 rounded-lg bg-slate-900 border border-slate-800">
+                      {certUrl ? (
+                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline inline-flex items-center gap-1" style={{ color: accentColor }}>
+                          <span>{c.name}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <div className="font-semibold text-white">{c.name}</div>
+                      )}
+                      <div className="text-slate-400">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
+                    </div>
+                  );
+                })}
               </div>
             )}
             {achievements.length > 0 && (
@@ -263,13 +273,13 @@ export default function DarkFuturisticPortfolio({ data, accentColor = "#38bdf8",
           {contactInfo.availability && <p className="text-xs font-mono" style={{ color: accentColor }}>{contactInfo.availability}</p>}
           {contactInfo.note && <p className="text-xs text-slate-400">{contactInfo.note}</p>}
           <div className="flex flex-wrap gap-4 text-xs text-slate-300 pt-1">
-            {profile.email && (
-              <a href={`mailto:${profile.email}`} className="flex items-center gap-1.5 hover:text-white">
+            {normalizeMailtoUrl(profile.email) && (
+              <a href={normalizeMailtoUrl(profile.email)} className="flex items-center gap-1.5 hover:text-white">
                 <Mail className="w-4 h-4" /> {profile.email}
               </a>
             )}
-            {profile.phone && (
-              <a href={`tel:${profile.phone}`} className="flex items-center gap-1.5 hover:text-white">
+            {normalizeTelUrl(profile.phone) && (
+              <a href={normalizeTelUrl(profile.phone)} className="flex items-center gap-1.5 hover:text-white">
                 <Phone className="w-4 h-4" /> {profile.phone}
               </a>
             )}

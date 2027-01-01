@@ -1,4 +1,4 @@
-import { createBlankResumeData } from "../data/initialData";
+import { createBlankResumeData, DEFAULT_SECTION_ORDER } from "../data/initialData";
 import { createBlankPortfolioData } from "../data/portfolioData";
 
 const ACTIVE_DRAFT_KEY = "resumeportal_active_workspace_v2";
@@ -7,36 +7,86 @@ const THEME_MODE_KEY = "resumeportal_theme_mode";
 
 export function getDefaultWorkspace() {
   return {
-    projectName: "My Project",
+    projectName: "Untitled Project",
     resumeData: createBlankResumeData(),
     resumeSettings: {
-      templateId: "modern-professional",
-      themeColor: "#2563eb",
+      templateId: "dark-blue-professional",
+      themeColor: "#273447",
+      secondaryColor: "#4a6fa5",
       fontFamily: "'Inter', sans-serif",
-      fontSize: 13,
-      pageCount: 1 // 1 = Single Page (A4), 2 = Two Page (A4)
+      fontSize: 12.5,
+      pageCount: 1, // 1 = Single Page (A4), 2 = Two Page (A4)
+      showPhoto: true,
+      sectionOrder: [...DEFAULT_SECTION_ORDER]
     },
     portfolioData: createBlankPortfolioData(),
     portfolioSettings: {
       templateId: "modern-dev",
-      accentColor: "#2563eb"
+      accentColor: "#1d4ed8"
     }
   };
+}
+
+function mergeWorkspace(parsed) {
+  const def = getDefaultWorkspace();
+  const mergedOrder = Array.isArray(parsed?.resumeSettings?.sectionOrder)
+    ? [
+        ...parsed.resumeSettings.sectionOrder.filter((k) => DEFAULT_SECTION_ORDER.includes(k)),
+        ...DEFAULT_SECTION_ORDER.filter((k) => !parsed.resumeSettings.sectionOrder.includes(k))
+      ]
+    : [...DEFAULT_SECTION_ORDER];
+
+  return {
+    projectName: parsed?.projectName || def.projectName,
+    resumeData: {
+      ...def.resumeData,
+      ...(parsed?.resumeData || {}),
+      personalInfo: {
+        ...def.resumeData.personalInfo,
+        ...(parsed?.resumeData?.personalInfo || {})
+      }
+    },
+    resumeSettings: {
+      ...def.resumeSettings,
+      ...(parsed?.resumeSettings || {}),
+      sectionOrder: mergedOrder
+    },
+    portfolioData: {
+      ...def.portfolioData,
+      ...(parsed?.portfolioData || {}),
+      personalProfile: {
+        ...def.portfolioData.personalProfile,
+        ...(parsed?.portfolioData?.personalProfile || {})
+      },
+      socialLinks: {
+        ...def.portfolioData.socialLinks,
+        ...(parsed?.portfolioData?.socialLinks || {})
+      },
+      skills: {
+        ...def.portfolioData.skills,
+        ...(parsed?.portfolioData?.skills || {})
+      },
+      contactInfo: {
+        ...def.portfolioData.contactInfo,
+        ...(parsed?.portfolioData?.contactInfo || {})
+      }
+    },
+    portfolioSettings: {
+      ...def.portfolioSettings,
+      ...(parsed?.portfolioSettings || {})
+    }
+  };
+}
+
+export function normalizeLoadedWorkspace(source) {
+  return mergeWorkspace(source || {});
 }
 
 export function loadActiveWorkspace() {
   try {
     const raw = localStorage.getItem(ACTIVE_DRAFT_KEY);
     if (!raw) return getDefaultWorkspace();
-    const parsed = JSON.parse(raw);
-    const def = getDefaultWorkspace();
-    return {
-      projectName: parsed.projectName || def.projectName,
-      resumeData: { ...def.resumeData, ...(parsed.resumeData || {}) },
-      resumeSettings: { ...def.resumeSettings, ...(parsed.resumeSettings || {}) },
-      portfolioData: { ...def.portfolioData, ...(parsed.portfolioData || {}) },
-      portfolioSettings: { ...def.portfolioSettings, ...(parsed.portfolioSettings || {}) }
-    };
+    return mergeWorkspace(JSON.parse(raw));
   } catch {
     return getDefaultWorkspace();
   }

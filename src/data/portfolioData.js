@@ -9,7 +9,8 @@ export const emptyPortfolioData = {
     location: "",
     email: "",
     phone: "",
-    includeResumeDownload: true,
+    portfolioUrl: "",
+    includeResumeDownload: true
   },
   socialLinks: {
     github: "",
@@ -58,9 +59,10 @@ export function mapResumeToPortfolio(resumeData, currentPortfolio) {
   if (rInfo.email) p.personalProfile.email = rInfo.email;
   if (rInfo.phone) p.personalProfile.phone = rInfo.phone;
   if (rInfo.location) p.personalProfile.location = rInfo.location;
+  if (rInfo.website) p.personalProfile.portfolioUrl = rInfo.website;
   if (rInfo.photoUrl) {
     p.personalProfile.photoUrl = rInfo.photoUrl;
-    p.personalProfile.showPhoto = true;
+    p.personalProfile.showPhoto = rInfo.showPhoto !== false;
   }
   if (r.careerObjective && !p.personalProfile.shortIntro) {
     p.personalProfile.shortIntro = r.careerObjective;
@@ -75,6 +77,7 @@ export function mapResumeToPortfolio(resumeData, currentPortfolio) {
   if (rInfo.github) p.socialLinks.github = rInfo.github;
   if (rInfo.linkedin) p.socialLinks.linkedin = rInfo.linkedin;
   if (rInfo.instagram) p.socialLinks.instagram = rInfo.instagram;
+  if (rInfo.youtube) p.socialLinks.youtube = rInfo.youtube;
 
   // Map Technical & Soft Skills
   const toSkillObjs = (arr) =>
@@ -97,14 +100,17 @@ export function mapResumeToPortfolio(resumeData, currentPortfolio) {
     }
   }
 
-  // Map Projects
+  // Map Projects (preserving existing imageUrl by id or name match)
   if (Array.isArray(r.projects) && r.projects.length > 0) {
+    const existingByName = new Map(
+      (p.projects || []).map((ep) => [(ep.name || "").trim().toLowerCase(), ep.imageUrl || ""])
+    );
     p.projects = r.projects.map((proj, idx) => ({
       id: proj.id || `pproj-${Date.now()}-${idx}`,
       name: proj.name || "",
       description: proj.description || "",
       technologies: proj.techStack || "",
-      imageUrl: "",
+      imageUrl: existingByName.get((proj.name || "").trim().toLowerCase()) || "",
       githubUrl: proj.githubUrl || "",
       liveUrl: proj.liveUrl || ""
     }));

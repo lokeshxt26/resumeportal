@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
-  Edit3, Eye, Sparkles, Download, FolderOpen, RotateCcw,
-  Palette, Rocket, X, CheckCircle2, FileArchive, ExternalLink
+  Edit3, Eye, Download, FolderOpen, RotateCcw,
+  Link2, FileArchive, X, CheckCircle2, ExternalLink
 } from "lucide-react";
 import PortfolioEditorTabs from "./PortfolioEditorTabs";
 import PortfolioPreview from "./PortfolioPreview";
@@ -15,6 +15,7 @@ export default function PortfolioBuilderView({
   setPortfolioSettings,
   resumeData,
   onUseResumeDetails,
+  onSyncPortfolioUrlToResume,
   onResetPortfolio,
   onOpenProjects,
   onGoToResume,
@@ -23,10 +24,13 @@ export default function PortfolioBuilderView({
   const [mobileTab, setMobileTab] = useState("editor");
   const [isExporting, setIsExporting] = useState(false);
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [portfolioUrlInput, setPortfolioUrlInput] = useState(
+    portfolioData?.personalProfile?.portfolioUrl || resumeData?.personalInfo?.website || ""
+  );
 
   const {
     templateId = "modern-dev",
-    accentColor = "#2563eb"
+    accentColor = "#1d4ed8"
   } = portfolioSettings;
 
   const handleExportZip = async () => {
@@ -48,21 +52,16 @@ export default function PortfolioBuilderView({
   };
 
   return (
-    <div className="max-w-[1600px] mx-auto px-3 sm:px-6 py-4 space-y-4">
-      {/* Header Toolbar */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 shadow-2xs space-y-3">
+    <div className="max-w-[1640px] mx-auto w-full px-3 sm:px-6 py-4 space-y-4">
+      {/* Compact Studio Toolbar */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3 sm:p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                Portfolio Builder
-              </h1>
-              <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                No-Code Website Generator
-              </span>
-            </div>
+            <h1 className="text-base font-bold text-slate-900 dark:text-white">
+              Portfolio Builder
+            </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Build a responsive personal portfolio and export a complete static HTML/CSS/JS ZIP ready for deployment.
+              Preview responsive portfolio layouts and export a standalone static HTML/CSS/JS ZIP bundle.
             </p>
           </div>
 
@@ -70,35 +69,35 @@ export default function PortfolioBuilderView({
             <button
               type="button"
               onClick={onUseResumeDetails}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition"
-              title="Copy entered personal info, summary, skills, projects, and education from your Resume"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition"
+              title="Copy personal info, summary, skills, projects, and education from your Resume"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Use My Resume Details</span>
+              <Link2 className="w-3.5 h-3.5" />
+              <span>Use Resume Details</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenProjects}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
             >
               <FolderOpen className="w-3.5 h-3.5" />
-              Save / Load
+              <span>Save / Load</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowPublishModal(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold transition"
             >
-              <Rocket className="w-3.5 h-3.5" />
-              <span>Export / Publish ZIP</span>
+              <Download className="w-3.5 h-3.5" />
+              <span>Export ZIP</span>
             </button>
 
             <button
               type="button"
               onClick={onResetPortfolio}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg text-slate-500 dark:text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
               title="Clear all portfolio fields"
             >
               <RotateCcw className="w-3.5 h-3.5" />
@@ -107,81 +106,119 @@ export default function PortfolioBuilderView({
           </div>
         </div>
 
-        {/* Template & Accent Selection */}
-        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
-          <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-              Portfolio Design Template (5)
+        {/* Template Selector + Color + Resume URL Sync */}
+        <div className="pt-3 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+          {/* 5 Portfolio Template Pills */}
+          <div className="lg:col-span-6">
+            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+              Portfolio Template (5)
             </label>
-            <select
-              value={templateId}
-              onChange={(e) => {
-                const chosen = PORTFOLIO_TEMPLATES.find((t) => t.id === e.target.value);
-                setPortfolioSettings({
-                  ...portfolioSettings,
-                  templateId: e.target.value,
-                  accentColor: chosen?.defaultAccent || accentColor
-                });
-              }}
-              className="app-input w-full px-2.5 py-1.5 text-xs font-medium rounded-lg"
-            >
-              {PORTFOLIO_TEMPLATES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap gap-1.5">
+              {PORTFOLIO_TEMPLATES.map((t) => {
+                const active = templateId === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() =>
+                      setPortfolioSettings({
+                        ...portfolioSettings,
+                        templateId: t.id,
+                        accentColor: t.defaultAccent || accentColor
+                      })
+                    }
+                    className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition ${
+                      active
+                        ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-slate-900 dark:border-white"
+                        : "bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400"
+                    }`}
+                  >
+                    {t.name.replace(" Portfolio", "")}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 flex items-center gap-1">
-              <Palette className="w-3 h-3" />
+          {/* Accent Color */}
+          <div className="lg:col-span-3">
+            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
               Accent Color
             </label>
-            <div className="flex flex-wrap items-center gap-2 py-1">
+            <div className="flex flex-wrap items-center gap-2 py-0.5">
               {PORTFOLIO_ACCENTS.map((c) => (
                 <button
                   key={c.hex}
                   type="button"
                   onClick={() => setPortfolioSettings({ ...portfolioSettings, accentColor: c.hex })}
                   title={c.name}
-                  className={`w-6 h-6 rounded-full border-2 transition ${
+                  className={`w-5 h-5 rounded-full border-2 transition ${
                     accentColor === c.hex
                       ? "border-slate-900 dark:border-white scale-110"
-                      : "border-transparent hover:scale-105"
+                      : "border-slate-200 dark:border-slate-700 hover:scale-105"
                   }`}
                   style={{ backgroundColor: c.hex }}
                 />
               ))}
+              <input
+                type="color"
+                value={accentColor}
+                onChange={(e) => setPortfolioSettings({ ...portfolioSettings, accentColor: e.target.value })}
+                title="Custom accent color"
+                className="w-5 h-5 rounded border border-slate-300 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Link Portfolio URL Back to Resume */}
+          <div className="lg:col-span-3">
+            <label className="block text-[10.5px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+              Add Portfolio URL to Resume
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                type="text"
+                value={portfolioUrlInput}
+                onChange={(e) => setPortfolioUrlInput(e.target.value)}
+                placeholder="https://yoursite.com"
+                className="app-input flex-1 min-w-0 px-2.5 py-1 text-xs"
+              />
+              <button
+                type="button"
+                onClick={() => onSyncPortfolioUrlToResume && onSyncPortfolioUrlToResume(portfolioUrlInput)}
+                className="px-2.5 py-1 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 shrink-0 transition"
+              >
+                Link
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile View Switcher */}
-      <div className="lg:hidden grid grid-cols-2 gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800 sticky top-[68px] z-20 shadow-xs">
+      {/* Mobile Switcher */}
+      <div className="lg:hidden grid grid-cols-2 gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-md border border-slate-200 dark:border-slate-800 sticky top-[62px] z-20">
         <button
           type="button"
           onClick={() => setMobileTab("editor")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-2 py-2 rounded text-xs font-semibold transition ${
             mobileTab === "editor"
-              ? "bg-indigo-600 text-white shadow-xs"
+              ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
               : "text-slate-600 dark:text-slate-300"
           }`}
         >
-          <Edit3 className="w-4 h-4" />
+          <Edit3 className="w-3.5 h-3.5" />
           <span>Edit Portfolio</span>
         </button>
         <button
           type="button"
           onClick={() => setMobileTab("preview")}
-          className={`flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-semibold transition ${
+          className={`flex items-center justify-center gap-2 py-2 rounded text-xs font-semibold transition ${
             mobileTab === "preview"
-              ? "bg-indigo-600 text-white shadow-xs"
+              ? "bg-slate-900 dark:bg-white text-white dark:text-slate-900"
               : "text-slate-600 dark:text-slate-300"
           }`}
         >
-          <Eye className="w-4 h-4" />
+          <Eye className="w-3.5 h-3.5" />
           <span>Live Preview</span>
         </button>
       </div>
@@ -201,70 +238,65 @@ export default function PortfolioBuilderView({
             templateId={templateId}
             accentColor={accentColor}
             onDownloadResume={() => {
-              showToast("Opening Resume Builder so you can review or download your A4 PDF.");
+              showToast("Opening Resume Builder to review or download your A4 PDF.");
               onGoToResume();
             }}
           />
         </div>
       </div>
 
-      {/* Honest Export / Publish Modal */}
+      {/* Export ZIP Modal */}
       {showPublishModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg max-w-lg w-full p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400">
-                  <FileArchive className="w-5 h-5" />
-                </div>
+                <FileArchive className="w-5 h-5 text-slate-800 dark:text-slate-200" />
                 <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Export Portfolio Website (ZIP)
                   </h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Static source bundle ready for free hosting
+                    Standalone static bundle ready for GitHub Pages, Netlify, or Vercel
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowPublishModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-2">
-              <p>
-                Direct one-click cloud publishing is not connected to an external hosting account here. Instead, you can download the complete standalone website bundle and host it free in under 60 seconds.
-              </p>
-              <ul className="space-y-1 text-slate-600 dark:text-slate-400 pt-1">
-                <li className="flex items-center gap-1.5">
+            <div className="p-4 rounded-md bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-2">
+              <ul className="space-y-1.5">
+                <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span><code className="font-mono">index.html</code>, <code className="font-mono">styles.css</code>, <code className="font-mono">script.js</code></span>
                 </li>
-                <li className="flex items-center gap-1.5">
+                <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span><code className="font-mono">assets/</code> folder with your uploaded profile & project images</span>
+                  <span><code className="font-mono">assets/</code> folder containing your profile & project images</span>
                 </li>
-                <li className="flex items-center gap-1.5">
+                <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span><code className="font-mono">resume.html</code> linked to your portfolio Resume Download button</span>
+                  <span><code className="font-mono">resume.html</code> linked with all clickable URLs preserved</span>
                 </li>
-                <li className="flex items-center gap-1.5">
+                <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span><code className="font-mono">README.md</code> with GitHub Pages, Netlify & Vercel setup steps</span>
+                  <span><code className="font-mono">README.md</code> deployment checklist</span>
                 </li>
               </ul>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <a
                 href="https://app.netlify.com/drop"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline"
               >
                 <span>Open Netlify Drop</span>
                 <ExternalLink className="w-3 h-3" />
@@ -274,7 +306,7 @@ export default function PortfolioBuilderView({
                 <button
                   type="button"
                   onClick={() => setShowPublishModal(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="px-4 py-2 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 >
                   Close
                 </button>
@@ -282,10 +314,10 @@ export default function PortfolioBuilderView({
                   type="button"
                   disabled={isExporting}
                   onClick={handleExportZip}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 disabled:opacity-60 text-white dark:text-slate-900 text-xs font-semibold"
                 >
-                  <Download className="w-4 h-4" />
-                  <span>{isExporting ? "Generating ZIP..." : "Download Website ZIP"}</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{isExporting ? "Generating ZIP..." : "Download ZIP"}</span>
                 </button>
               </div>
             </div>

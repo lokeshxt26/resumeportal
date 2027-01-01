@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Navbar from "./components/Navbar";
 import HomePage from "./components/HomePage";
+import TemplateGalleryPage from "./components/TemplateGalleryPage";
 import AboutPage from "./components/AboutPage";
 import ContactPage from "./components/ContactPage";
 import ResumeBuilderView from "./components/ResumeBuilderView";
@@ -12,6 +13,7 @@ import {
   getDefaultWorkspace,
   loadActiveWorkspace,
   saveActiveWorkspace,
+  normalizeLoadedWorkspace,
   listSavedProjects,
   saveProjectSnapshot,
   deleteSavedProject,
@@ -22,7 +24,7 @@ import {
 import { CheckCircle2 } from "lucide-react";
 
 export default function App() {
-  const [activePage, setActivePage] = useState("home"); // 'home' | 'resume' | 'portfolio' | 'about' | 'contact'
+  const [activePage, setActivePage] = useState("home"); // 'home' | 'templates' | 'resume' | 'portfolio' | 'about' | 'contact'
   const [themeMode, setThemeMode] = useState(() => getSavedThemeMode());
   const [workspace, setWorkspace] = useState(() => loadActiveWorkspace());
   const [savedProjects, setSavedProjects] = useState(() => listSavedProjects());
@@ -36,13 +38,11 @@ export default function App() {
     }, 4000);
   };
 
-  // Apply Light / Dark class to <html>
   useEffect(() => {
     document.documentElement.classList.toggle("dark", themeMode === "dark");
     saveThemeMode(themeMode);
   }, [themeMode]);
 
-  // Persist active workspace draft locally as user edits
   useEffect(() => {
     saveActiveWorkspace(workspace);
   }, [workspace]);
@@ -56,12 +56,44 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleSelectResumeTemplate = (tpl) => {
+    setWorkspace((prev) => ({
+      ...prev,
+      resumeSettings: {
+        ...prev.resumeSettings,
+        templateId: tpl.id,
+        themeColor: tpl.defaultPrimary,
+        secondaryColor: tpl.defaultSecondary
+      }
+    }));
+    handleNavigate("resume");
+    showToast(`Applied template: ${tpl.name}`);
+  };
+
   const handleUseResumeInPortfolio = () => {
     setWorkspace((prev) => ({
       ...prev,
       portfolioData: mapResumeToPortfolio(prev.resumeData, prev.portfolioData)
     }));
-    showToast("Copied your Resume details into Portfolio Builder.");
+    showToast("Copied your resume details into Portfolio Builder.");
+  };
+
+  const handleSyncPortfolioUrlToResume = (url) => {
+    if (!url || !url.trim()) {
+      showToast("Enter your Portfolio URL first in Portfolio Builder.");
+      return;
+    }
+    setWorkspace((prev) => ({
+      ...prev,
+      resumeData: {
+        ...prev.resumeData,
+        personalInfo: {
+          ...prev.resumeData.personalInfo,
+          website: url.trim()
+        }
+      }
+    }));
+    showToast("Added your Portfolio URL to your Resume.");
   };
 
   const handleResetResume = () => {
@@ -93,15 +125,8 @@ export default function App() {
   };
 
   const handleLoadProject = (proj) => {
-    const def = getDefaultWorkspace();
     const source = proj?.workspace || proj || {};
-    setWorkspace({
-      projectName: source.projectName || proj?.name || def.projectName,
-      resumeData: { ...def.resumeData, ...(source.resumeData || {}) },
-      resumeSettings: { ...def.resumeSettings, ...(source.resumeSettings || {}) },
-      portfolioData: { ...def.portfolioData, ...(source.portfolioData || {}) },
-      portfolioSettings: { ...def.portfolioSettings, ...(source.portfolioSettings || {}) }
-    });
+    setWorkspace(normalizeLoadedWorkspace({ ...source, projectName: source.projectName || proj?.name }));
     setProjectsModalOpen(false);
     showToast(`Loaded "${proj?.name || source.projectName || "project"}".`);
   };
@@ -113,14 +138,7 @@ export default function App() {
   };
 
   const handleImportJson = (parsed) => {
-    const def = getDefaultWorkspace();
-    setWorkspace({
-      projectName: parsed.projectName || def.projectName,
-      resumeData: { ...def.resumeData, ...(parsed.resumeData || {}) },
-      resumeSettings: { ...def.resumeSettings, ...(parsed.resumeSettings || {}) },
-      portfolioData: { ...def.portfolioData, ...(parsed.portfolioData || {}) },
-      portfolioSettings: { ...def.portfolioSettings, ...(parsed.portfolioSettings || {}) }
-    });
+    setWorkspace(normalizeLoadedWorkspace(parsed));
     showToast("Imported project JSON successfully.");
   };
 
@@ -133,7 +151,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
+    <div className="min-h-screen flex flex-col bg-[#f6f7f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors">
       <Navbar
         activePage={activePage}
         setActivePage={handleNavigate}
@@ -145,14 +163,26 @@ export default function App() {
 
       {/* Toast Notification */}
       {toastMsg && (
-        <div className="no-print fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 text-xs font-medium max-w-sm">
+        <div className="no-print fixed bottom-5 right-5 z-50 bg-slate-900 dark:bg-slate-800 text-white border border-slate-700 px-4 py-2.5 rounded-md shadow-lg flex items-center gap-2 text-xs font-medium max-w-sm">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}
 
       <main className="flex-1 flex flex-col">
-        {activePage === "home" && <HomePage onNavigate={handleNavigate} />}
+        {activePage === "home" && (
+          <HomePage
+            onNavigate={handleNavigate}
+            onSelectTemplate={handleSelectResumeTemplate}
+          />
+        )}
+
+        {activePage === "templates" && (
+          <TemplateGalleryPage
+            selectedTemplateId={workspace.resumeSettings?.templateId}
+            onSelectTemplate={handleSelectResumeTemplate}
+          />
+        )}
 
         {activePage === "resume" && (
           <ResumeBuilderView
@@ -184,6 +214,7 @@ export default function App() {
             }
             resumeData={workspace.resumeData}
             onUseResumeDetails={handleUseResumeInPortfolio}
+            onSyncPortfolioUrlToResume={handleSyncPortfolioUrlToResume}
             onResetPortfolio={handleResetPortfolio}
             onOpenProjects={() => setProjectsModalOpen(true)}
             onGoToResume={() => handleNavigate("resume")}
@@ -197,11 +228,12 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 py-6 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
+      <footer className="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 px-4 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>ResumePortal — Resume & Portfolio Builder</span>
-          <div className="flex flex-wrap justify-center gap-4">
+          <span className="font-medium text-slate-700 dark:text-slate-300">ResumePortal</span>
+          <div className="flex flex-wrap justify-center gap-5">
             <button type="button" onClick={() => handleNavigate("home")} className="hover:text-slate-900 dark:hover:text-white">Home</button>
+            <button type="button" onClick={() => handleNavigate("templates")} className="hover:text-slate-900 dark:hover:text-white">Templates</button>
             <button type="button" onClick={() => handleNavigate("resume")} className="hover:text-slate-900 dark:hover:text-white">Resume Builder</button>
             <button type="button" onClick={() => handleNavigate("portfolio")} className="hover:text-slate-900 dark:hover:text-white">Portfolio Builder</button>
             <button type="button" onClick={() => handleNavigate("about")} className="hover:text-slate-900 dark:hover:text-white">About</button>

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {
   User, FileText, Briefcase, GraduationCap,
-  Sparkles, Code, Award, Globe, Trophy, Layers
+  Wrench, Code, Award, Globe, Trophy, Layers
 } from "lucide-react";
 import PersonalInfoEditor from "./PersonalInfoEditor";
 import SummaryEditor from "./SummaryEditor";
@@ -29,7 +29,7 @@ export default function EditorTabs({ resumeData, setResumeData }) {
   const tabs = [
     { id: "personal", label: "Personal Info", icon: User },
     { id: "summary", label: "Objective & Summary", icon: FileText },
-    { id: "skills", label: "Skills", icon: Sparkles, count: skillCount },
+    { id: "skills", label: "Skills", icon: Wrench, count: skillCount },
     { id: "experience", label: "Experience", icon: Briefcase, count: resumeData?.experiences?.length || 0 },
     { id: "education", label: "Education", icon: GraduationCap, count: resumeData?.education?.length || 0 },
     { id: "projects", label: "Projects", icon: Code, count: resumeData?.projects?.length || 0 },

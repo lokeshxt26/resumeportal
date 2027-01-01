@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { normalizeUrl } from "./helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "./helpers";
 import { extractPortfolioFields } from "../components/Portfolio/templates/portfolioTemplateHelpers";
 
 function escapeHtml(str) {
@@ -211,6 +211,20 @@ function buildResumeHtml(resumeData, portfolioData) {
   const edus = Array.isArray(r.education) ? r.education : [];
   const projs = Array.isArray(r.projects) ? r.projects : [];
 
+  const emailHref = normalizeMailtoUrl(email);
+  const phoneHref = normalizeTelUrl(phone);
+  const ghUrl = normalizeUrl(info.github, "github");
+  const liUrl = normalizeUrl(info.linkedin, "linkedin");
+  const webUrl = normalizeUrl(info.website, "website");
+  const metaParts = [
+    emailHref ? `<a href="${escapeHtml(emailHref)}" style="color:#1d4ed8;text-decoration:none;">${escapeHtml(email)}</a>` : (email ? escapeHtml(email) : ""),
+    phoneHref ? `<a href="${escapeHtml(phoneHref)}" style="color:#1d4ed8;text-decoration:none;">${escapeHtml(phone)}</a>` : (phone ? escapeHtml(phone) : ""),
+    location ? escapeHtml(location) : "",
+    liUrl ? `<a href="${escapeHtml(liUrl)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:none;">LinkedIn</a>` : "",
+    ghUrl ? `<a href="${escapeHtml(ghUrl)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:none;">GitHub</a>` : "",
+    webUrl ? `<a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;text-decoration:none;">Portfolio</a>` : ""
+  ].filter(Boolean);
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -218,29 +232,38 @@ function buildResumeHtml(resumeData, portfolioData) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(name)} — Resume</title>
   <style>
+    @page { size: A4 portrait; margin: 12mm; }
     body { font-family: 'Inter', system-ui, sans-serif; color: #111827; max-width: 820px; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.5; }
     .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #e5e7eb; }
-    .btn { background: #2563eb; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.85rem; }
+    .btn { background: #0f172a; color: #fff; border: none; padding: 0.55rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer; text-decoration: none; font-size: 0.85rem; }
     h1 { margin: 0; font-size: 1.9rem; }
     h2 { font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.06em; color: #1e3a8a; border-bottom: 1px solid #cbd5e1; padding-bottom: 0.25rem; margin-top: 1.5rem; }
     .meta { color: #475569; font-size: 0.9rem; margin-top: 0.35rem; }
     .item { margin-bottom: 0.9rem; }
-    .item-head { display: flex; justify-content: space-between; font-weight: 700; }
-    @media print { .toolbar { display: none; } body { margin: 0; } }
+    .item-head { display: flex; justify-content: space-between; font-weight: 700; gap: 1rem; }
+    @media print { .toolbar { display: none; } body { margin: 0; padding: 0; } }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <a href="index.html" style="color:#2563eb;font-size:0.85rem;font-weight:600;">&larr; Back to Portfolio</a>
+    <a href="index.html" style="color:#1d4ed8;font-size:0.85rem;font-weight:600;">&larr; Back to Portfolio</a>
     <button class="btn" onclick="window.print()">Print / Save as PDF (A4)</button>
   </div>
   <h1>${escapeHtml(name)}</h1>
-  ${title ? `<div style="font-weight:600;color:#2563eb;">${escapeHtml(title)}</div>` : ""}
-  <div class="meta">${[email, phone, location].filter(Boolean).map(escapeHtml).join(" · ")}</div>
+  ${title ? `<div style="font-weight:600;color:#1d4ed8;">${escapeHtml(title)}</div>` : ""}
+  <div class="meta">${metaParts.join(" · ")}</div>
   ${summary ? `<h2>Summary</h2><p>${escapeHtml(summary)}</p>` : ""}
   ${(tech.length > 0 || soft.length > 0) ? `<h2>Skills</h2><p>${tech.length ? `<strong>Technical:</strong> ${escapeHtml(tech.join(", "))}<br/>` : ""}${soft.length ? `<strong>Soft:</strong> ${escapeHtml(soft.join(", "))}` : ""}</p>` : ""}
   ${exps.length ? `<h2>Experience</h2>${exps.map((e) => `<div class="item"><div class="item-head"><span>${escapeHtml(e.role)} — ${escapeHtml(e.company)}</span><span>${escapeHtml(e.startDate)} – ${e.current ? "Present" : escapeHtml(e.endDate)}</span></div><p>${escapeHtml(e.description)}</p></div>`).join("")}` : ""}
-  ${projs.length ? `<h2>Projects</h2>${projs.map((p) => `<div class="item"><div class="item-head"><span>${escapeHtml(p.name)}</span><span>${escapeHtml(p.techStack)}</span></div><p>${escapeHtml(p.description)}</p></div>`).join("")}` : ""}
+  ${projs.length ? `<h2>Projects</h2>${projs.map((p) => {
+    const pGit = normalizeUrl(p.githubUrl, "github");
+    const pLive = normalizeUrl(p.liveUrl, "website");
+    const pLinks = [
+      pGit ? `<a href="${escapeHtml(pGit)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;font-size:0.82rem;">GitHub</a>` : "",
+      pLive ? `<a href="${escapeHtml(pLive)}" target="_blank" rel="noopener noreferrer" style="color:#1d4ed8;font-size:0.82rem;">Live</a>` : ""
+    ].filter(Boolean).join(" · ");
+    return `<div class="item"><div class="item-head"><span>${escapeHtml(p.name)}${pLinks ? ` (${pLinks})` : ""}</span><span>${escapeHtml(p.techStack)}</span></div><p>${escapeHtml(p.description)}</p></div>`;
+  }).join("")}` : ""}
   ${edus.length ? `<h2>Education</h2>${edus.map((ed) => `<div class="item"><div class="item-head"><span>${escapeHtml(ed.degree)}</span><span>${escapeHtml(ed.startDate)} – ${escapeHtml(ed.endDate)}</span></div><div>${escapeHtml(ed.institution)}</div></div>`).join("")}` : ""}
 </body>
 </html>`;
@@ -351,7 +374,10 @@ export async function exportPortfolioZip({
 
     ${education.length ? `<section id="education" class="section reveal"><div class="container"><h2 class="section-title">Education</h2><div class="grid-2">${education.map((ed) => `<div class="card"><h3>${escapeHtml(ed.degree)}${ed.department ? ` — ${escapeHtml(ed.department)}` : ""}</h3><div style="color:var(--muted);font-size:0.85rem;">${escapeHtml([ed.collegeName, ed.academicYear].filter(Boolean).join(" · "))}</div>${ed.achievements ? `<p style="font-size:0.88rem;margin-top:0.4rem;">${escapeHtml(ed.achievements)}</p>` : ""}</div>`).join("")}</div></div></section>` : ""}
 
-    ${(certifications.length || achievements.length) ? `<section class="section reveal"><div class="container"><h2 class="section-title">Certifications & Achievements</h2><div class="grid-2">${certifications.map((c) => `<div class="card"><strong>${escapeHtml(c.name)}</strong><div style="color:var(--muted);font-size:0.85rem;">${escapeHtml([c.issuer, c.year].filter(Boolean).join(" · "))}</div></div>`).join("")}${achievements.map((a) => `<div class="card"><strong>${escapeHtml(a.title)}</strong>${a.description ? `<p style="color:var(--muted);font-size:0.85rem;margin-top:0.25rem;">${escapeHtml(a.description)}</p>` : ""}</div>`).join("")}</div></div></section>` : ""}
+    ${(certifications.length || achievements.length) ? `<section class="section reveal"><div class="container"><h2 class="section-title">Certifications & Achievements</h2><div class="grid-2">${certifications.map((c) => {
+      const cUrl = normalizeUrl(c.url, "website");
+      return `<div class="card"><strong>${cUrl ? `<a href="${escapeHtml(cUrl)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);">${escapeHtml(c.name)} &#8599;</a>` : escapeHtml(c.name)}</strong><div style="color:var(--muted);font-size:0.85rem;">${escapeHtml([c.issuer, c.year].filter(Boolean).join(" · "))}</div></div>`;
+    }).join("")}${achievements.map((a) => `<div class="card"><strong>${escapeHtml(a.title)}</strong>${a.description ? `<p style="color:var(--muted);font-size:0.85rem;margin-top:0.25rem;">${escapeHtml(a.description)}</p>` : ""}</div>`).join("")}</div></div></section>` : ""}
 
     ${customSections.map((sec) => `<section class="section reveal"><div class="container"><h2 class="section-title">${escapeHtml(sec.title)}</h2><p style="white-space:pre-line;">${escapeHtml(sec.content)}</p></div></section>`).join("")}
 
@@ -361,8 +387,8 @@ export async function exportPortfolioZip({
         ${contactInfo.availability ? `<p style="color:var(--accent);font-weight:600;margin-bottom:0.4rem;">${escapeHtml(contactInfo.availability)}</p>` : ""}
         ${contactInfo.note ? `<p style="color:var(--muted);margin-bottom:0.9rem;">${escapeHtml(contactInfo.note)}</p>` : ""}
         <div style="display:flex;flex-wrap:wrap;gap:1.25rem;font-size:0.92rem;margin-bottom:1rem;">
-          ${profile.email ? `<a href="mailto:${escapeHtml(profile.email)}"><strong>Email:</strong> ${escapeHtml(profile.email)}</a>` : ""}
-          ${profile.phone ? `<a href="tel:${escapeHtml(profile.phone)}"><strong>Phone:</strong> ${escapeHtml(profile.phone)}</a>` : ""}
+          ${normalizeMailtoUrl(profile.email) ? `<a href="${escapeHtml(normalizeMailtoUrl(profile.email))}"><strong>Email:</strong> ${escapeHtml(profile.email)}</a>` : ""}
+          ${normalizeTelUrl(profile.phone) ? `<a href="${escapeHtml(normalizeTelUrl(profile.phone))}"><strong>Phone:</strong> ${escapeHtml(profile.phone)}</a>` : ""}
           ${profile.location ? `<span><strong>Location:</strong> ${escapeHtml(profile.location)}</span>` : ""}
         </div>
         ${contactInfo.enableContactForm !== false ? `<form id="contact-form" class="contact-form"><input id="cf-name" class="input" type="text" placeholder="Your Name" required /><input id="cf-subject" class="input" type="text" placeholder="Subject" required /><textarea id="cf-message" class="input" rows="4" placeholder="Your message..." required></textarea><button type="submit" class="btn btn-primary" style="width:fit-content;">Send Email</button></form>` : ""}

@@ -1,10 +1,10 @@
 import React from "react";
 import {
   Mail, Phone, MapPin, Download, ExternalLink, Code2, Briefcase,
-  GraduationCap, Award, Trophy, Sparkles, User
+  GraduationCap, Award, Trophy, Layers, User
 } from "lucide-react";
 import { GithubIcon, LinkedinIcon, InstagramIcon, YoutubeIcon } from "../../icons/SocialIcons";
-import { normalizeUrl } from "../../../utils/helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "../../../utils/helpers";
 import { extractPortfolioFields } from "./portfolioTemplateHelpers";
 
 function SocialIcon({ kind }) {
@@ -130,7 +130,7 @@ export default function ModernDevPortfolio({ data, accentColor = "#2563eb", onDo
         {services.length > 0 && (
           <section className="space-y-4">
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Sparkles className="w-4 h-4" style={{ color: accentColor }} />
+              <Layers className="w-4 h-4" style={{ color: accentColor }} />
               Services
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -271,12 +271,22 @@ export default function ModernDevPortfolio({ data, accentColor = "#2563eb", onDo
                 <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <Award className="w-4 h-4" style={{ color: accentColor }} /> Certifications
                 </h2>
-                {certifications.map((c) => (
-                  <div key={c.id} className="bg-white p-3 rounded-lg border border-slate-200 text-xs">
-                    <div className="font-semibold text-slate-900">{c.name}</div>
-                    <div className="text-slate-500">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
-                  </div>
-                ))}
+                {certifications.map((c) => {
+                  const certUrl = normalizeUrl(c.url, "website");
+                  return (
+                    <div key={c.id} className="bg-white p-3 rounded-lg border border-slate-200 text-xs">
+                      {certUrl ? (
+                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline inline-flex items-center gap-1" style={{ color: accentColor }}>
+                          <span>{c.name}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <div className="font-semibold text-slate-900">{c.name}</div>
+                      )}
+                      <div className="text-slate-500">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
+                    </div>
+                  );
+                })}
               </section>
             )}
             {achievements.length > 0 && (
@@ -315,13 +325,13 @@ export default function ModernDevPortfolio({ data, accentColor = "#2563eb", onDo
             {contactInfo.note && <p className="text-xs text-slate-600 mt-1.5">{contactInfo.note}</p>}
           </div>
           <div className="flex flex-wrap gap-4 text-xs text-slate-700">
-            {profile.email && (
-              <a href={`mailto:${profile.email}`} className="flex items-center gap-1.5 hover:underline">
+            {normalizeMailtoUrl(profile.email) && (
+              <a href={normalizeMailtoUrl(profile.email)} className="flex items-center gap-1.5 hover:underline">
                 <Mail className="w-4 h-4" style={{ color: accentColor }} /> {profile.email}
               </a>
             )}
-            {profile.phone && (
-              <a href={`tel:${profile.phone}`} className="flex items-center gap-1.5 hover:underline">
+            {normalizeTelUrl(profile.phone) && (
+              <a href={normalizeTelUrl(profile.phone)} className="flex items-center gap-1.5 hover:underline">
                 <Phone className="w-4 h-4" style={{ color: accentColor }} /> {profile.phone}
               </a>
             )}

@@ -1,6 +1,6 @@
 import React from "react";
 import { Mail, Phone, MapPin, Download, ExternalLink, User } from "lucide-react";
-import { normalizeUrl } from "../../../utils/helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "../../../utils/helpers";
 import { extractPortfolioFields } from "./portfolioTemplateHelpers";
 
 export default function MinimalPortfolio({ data, accentColor = "#111827", onDownloadResume }) {
@@ -172,11 +172,20 @@ export default function MinimalPortfolio({ data, accentColor = "#111827", onDown
             {certifications.length > 0 && (
               <div className="space-y-2">
                 <h3 className="font-semibold uppercase tracking-widest text-stone-400">Certifications</h3>
-                {certifications.map((c) => (
-                  <div key={c.id} className="text-stone-700">
-                    <strong>{c.name}</strong> {c.issuer ? `— ${c.issuer}` : ""} {c.year ? `(${c.year})` : ""}
-                  </div>
-                ))}
+                {certifications.map((c) => {
+                  const certUrl = normalizeUrl(c.url, "website");
+                  return (
+                    <div key={c.id} className="text-stone-700">
+                      {certUrl ? (
+                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline hover:text-stone-900">
+                          {c.name}
+                        </a>
+                      ) : (
+                        <strong>{c.name}</strong>
+                      )} {c.issuer ? `— ${c.issuer}` : ""} {c.year ? `(${c.year})` : ""}
+                    </div>
+                  );
+                })}
               </div>
             )}
             {achievements.length > 0 && (
@@ -203,8 +212,8 @@ export default function MinimalPortfolio({ data, accentColor = "#111827", onDown
           <div className="font-serif text-lg text-stone-900">{contactInfo.heading || "Contact"}</div>
           {contactInfo.note && <p>{contactInfo.note}</p>}
           <div className="flex flex-wrap gap-4 pt-1">
-            {profile.email && <a href={`mailto:${profile.email}`} className="flex items-center gap-1 hover:text-stone-900"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
-            {profile.phone && <a href={`tel:${profile.phone}`} className="flex items-center gap-1 hover:text-stone-900"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
+            {normalizeMailtoUrl(profile.email) && <a href={normalizeMailtoUrl(profile.email)} className="flex items-center gap-1 hover:text-stone-900"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
+            {normalizeTelUrl(profile.phone) && <a href={normalizeTelUrl(profile.phone)} className="flex items-center gap-1 hover:text-stone-900"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
             {profile.location && <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5" /> {profile.location}</span>}
           </div>
         </footer>

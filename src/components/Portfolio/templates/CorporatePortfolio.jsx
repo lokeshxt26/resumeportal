@@ -1,6 +1,6 @@
 import React from "react";
 import { Mail, Phone, MapPin, Download, ExternalLink, User } from "lucide-react";
-import { normalizeUrl } from "../../../utils/helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "../../../utils/helpers";
 import { extractPortfolioFields } from "./portfolioTemplateHelpers";
 
 export default function CorporatePortfolio({ data, accentColor = "#1e3a8a", onDownloadResume }) {
@@ -155,11 +155,21 @@ export default function CorporatePortfolio({ data, accentColor = "#1e3a8a", onDo
             {(certifications.length > 0 || achievements.length > 0) && (
               <div className="space-y-2">
                 <h3 className="font-bold uppercase tracking-wider text-slate-900">Credentials & Honors</h3>
-                {certifications.map((c) => (
-                  <div key={c.id} className="p-2.5 rounded-lg border border-slate-200">
-                    <span className="font-semibold text-slate-900">{c.name}</span> — {c.issuer} {c.year}
-                  </div>
-                ))}
+                {certifications.map((c) => {
+                  const certUrl = normalizeUrl(c.url, "website");
+                  return (
+                    <div key={c.id} className="p-2.5 rounded-lg border border-slate-200">
+                      {certUrl ? (
+                        <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline inline-flex items-center gap-1" style={{ color: accentColor }}>
+                          <span>{c.name}</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <span className="font-semibold text-slate-900">{c.name}</span>
+                      )} — {c.issuer} {c.year}
+                    </div>
+                  );
+                })}
                 {achievements.map((a) => (
                   <div key={a.id} className="p-2.5 rounded-lg border border-slate-200">
                     <span className="font-semibold text-slate-900">{a.title}</span> {a.description ? `— ${a.description}` : ""}
@@ -181,8 +191,8 @@ export default function CorporatePortfolio({ data, accentColor = "#1e3a8a", onDo
           <h2 className="text-base font-bold text-slate-900">{contactInfo.heading || "Contact Information"}</h2>
           {contactInfo.availability && <p className="text-xs font-semibold" style={{ color: accentColor }}>{contactInfo.availability}</p>}
           <div className="flex flex-wrap gap-5 text-xs text-slate-700 pt-1">
-            {profile.email && <a href={`mailto:${profile.email}`} className="flex items-center gap-1.5 hover:underline"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
-            {profile.phone && <a href={`tel:${profile.phone}`} className="flex items-center gap-1.5 hover:underline"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
+            {normalizeMailtoUrl(profile.email) && <a href={normalizeMailtoUrl(profile.email)} className="flex items-center gap-1.5 hover:underline"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
+            {normalizeTelUrl(profile.phone) && <a href={normalizeTelUrl(profile.phone)} className="flex items-center gap-1.5 hover:underline"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
             {profile.location && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {profile.location}</span>}
           </div>
         </section>

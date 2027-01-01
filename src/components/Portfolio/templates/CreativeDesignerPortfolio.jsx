@@ -1,6 +1,6 @@
 import React from "react";
 import { Download, ExternalLink, Mail, Phone, MapPin, User } from "lucide-react";
-import { normalizeUrl } from "../../../utils/helpers";
+import { normalizeUrl, normalizeMailtoUrl, normalizeTelUrl } from "../../../utils/helpers";
 import { extractPortfolioFields } from "./portfolioTemplateHelpers";
 
 export default function CreativeDesignerPortfolio({ data, accentColor = "#db2777", onDownloadResume }) {
@@ -166,12 +166,22 @@ export default function CreativeDesignerPortfolio({ data, accentColor = "#db2777
 
         {(certifications.length > 0 || achievements.length > 0) && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-xs">
-            {certifications.map((c) => (
-              <div key={c.id} className="p-3 rounded-xl border border-slate-200">
-                <div className="font-bold text-slate-900">{c.name}</div>
-                <div className="text-slate-500">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
-              </div>
-            ))}
+            {certifications.map((c) => {
+              const certUrl = normalizeUrl(c.url, "website");
+              return (
+                <div key={c.id} className="p-3 rounded-xl border border-slate-200">
+                  {certUrl ? (
+                    <a href={certUrl} target="_blank" rel="noopener noreferrer" className="font-bold hover:underline inline-flex items-center gap-1" style={{ color: accentColor }}>
+                      <span>{c.name}</span>
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  ) : (
+                    <div className="font-bold text-slate-900">{c.name}</div>
+                  )}
+                  <div className="text-slate-500">{[c.issuer, c.year].filter(Boolean).join(" · ")}</div>
+                </div>
+              );
+            })}
             {achievements.map((a) => (
               <div key={a.id} className="p-3 rounded-xl border border-slate-200">
                 <div className="font-bold text-slate-900">{a.title}</div>
@@ -192,8 +202,8 @@ export default function CreativeDesignerPortfolio({ data, accentColor = "#db2777
           <h2 className="text-lg font-extrabold">{contactInfo.heading || "Let's Collaborate"}</h2>
           {contactInfo.note && <p className="text-xs text-white/90">{contactInfo.note}</p>}
           <div className="flex flex-wrap gap-4 text-xs pt-1">
-            {profile.email && <a href={`mailto:${profile.email}`} className="flex items-center gap-1.5 underline"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
-            {profile.phone && <a href={`tel:${profile.phone}`} className="flex items-center gap-1.5"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
+            {normalizeMailtoUrl(profile.email) && <a href={normalizeMailtoUrl(profile.email)} className="flex items-center gap-1.5 underline"><Mail className="w-3.5 h-3.5" /> {profile.email}</a>}
+            {normalizeTelUrl(profile.phone) && <a href={normalizeTelUrl(profile.phone)} className="flex items-center gap-1.5 hover:underline"><Phone className="w-3.5 h-3.5" /> {profile.phone}</a>}
             {profile.location && <span className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {profile.location}</span>}
           </div>
         </section>
